@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import { Badge, Label } from '@/components/ui'
+import { IntegrityBadge } from '@/components/integrity/integrity-badge'
 import { canDelete, canEdit, canMove } from '@/components/entity-list'
 import { useAuth } from '@/contexts/auth-context'
 import { OBJECT_DETAIL_READ, useObjects } from '@/hooks/api/entities'
@@ -359,6 +360,16 @@ export function EntitySheet({
           >
             {t('common.deleted')}
           </Badge>
+        )
+      }
+      status={
+        entity?.integrity && (
+          <IntegrityBadge
+            key={entity.currentVersion}
+            kind="object"
+            id={entity.id}
+            integrity={entity.integrity}
+          />
         )
       }
       loading={loading}

@@ -1,0 +1,415 @@
+{
+  "objectId": "01a24026-2404-723e-be10-51f6ae5313d7",
+  "processId": "01a24026-2422-7081-93ca-ec88456791dc",
+  "deletedId": "01a24026-242b-71de-b88b-d615c07bec18",
+  "checkpoints": {
+    "1": {
+      "n": 1,
+      "treeSize": 34,
+      "logRoot": "cc0136d3463510adafc7e2207a0f65b8ea0285c43ca1036a649a13a15c88eeda",
+      "stateRoot": "7a4565eee83df87c6c424b84bb4c662b222f0e8f67a9eeec075ecd8a8d24c713"
+    },
+    "2": {
+      "n": 2,
+      "treeSize": 47,
+      "logRoot": "640812c60e4f7e8c0c9e13a654a5d2ef5584d96da00fd588ad1d576c4acb9893",
+      "stateRoot": "391cbccbac706988ed5f6f27d41d72fe894d7372de986b637505aba6f01d9f19"
+    }
+  },
+  "consistency": {
+    "from": {
+      "n": 1,
+      "treeSize": 34,
+      "logRoot": "cc0136d3463510adafc7e2207a0f65b8ea0285c43ca1036a649a13a15c88eeda",
+      "stateRoot": "7a4565eee83df87c6c424b84bb4c662b222f0e8f67a9eeec075ecd8a8d24c713"
+    },
+    "to": {
+      "n": 2,
+      "treeSize": 47,
+      "logRoot": "640812c60e4f7e8c0c9e13a654a5d2ef5584d96da00fd588ad1d576c4acb9893",
+      "stateRoot": "391cbccbac706988ed5f6f27d41d72fe894d7372de986b637505aba6f01d9f19"
+    },
+    "proof": [
+      "2b01924740bd3d804c40a913763e7dbe1fd8853caa97f7eceb789b1534016ba8",
+      "5b6aeb069b8532841c9ba4ec813a81db211f9dca3bec424448b3b857296fc373",
+      "9e14280815cabe2ea3381ea56638b84a5c0938f254f1fe1dad9deec7930489cf",
+      "35e152dda613723f1afe19336675ad7c879e38baf68864828ddb8212006a5840",
+      "19bf9c69ab43d1b44f5b7516c8c4332bd9c527111728fb9d8341a91a709f4fc3"
+    ]
+  },
+  "objectProof": {
+    "status": "checkpointed",
+    "proven": {
+      "version": 4,
+      "checkpoint": 2
+    },
+    "checkpoint": {
+      "n": 2,
+      "treeSize": 47,
+      "logRoot": "640812c60e4f7e8c0c9e13a654a5d2ef5584d96da00fd588ad1d576c4acb9893",
+      "stateRoot": "391cbccbac706988ed5f6f27d41d72fe894d7372de986b637505aba6f01d9f19"
+    },
+    "record": {
+      "entityType": "object",
+      "version": 4,
+      "stateHash": "aa3efd1b0d8ad9a9966ccfb2b3ba2d00ff6b31dfe0bd6ca0f3b7c2983d3afa48",
+      "lastEventSeq": 37,
+      "deleted": false
+    },
+    "view": {
+      "name": "Wall B",
+      "createdAt": 1796372571140,
+      "createdBy": "user-1",
+      "updatedAt": 1796372571395,
+      "deleted": false,
+      "properties": [],
+      "address": {
+        "city": "Sofia",
+        "country": "BG"
+      }
+    },
+    "stateProof": {
+      "leaf": {
+        "key": "594a6e07fe1957cf57e21c9e5bce8f86c0bdf0df47b37e9f8a6da82fa8d0888c",
+        "recordHash": "5f3985228eb55efffaecf98695233a55a948a26b0a2e968c43ffb6e5cfa027fd"
+      },
+      "steps": [
+        {
+          "d": 0,
+          "sibling": "ad40ee4a8cb27eecc9b3f23c114010f03f3b8acbd28b8ba7816a3cf92faffbdd"
+        },
+        {
+          "d": 1,
+          "sibling": "3966af107557f3b6f791b4cea42af5fd837e983b3508dedbe03511d6c40c538a"
+        },
+        {
+          "d": 2,
+          "sibling": "06073d0feb6b87793f55f94c0bb2b478070a3fc916f3d47970a4851b4895ed7e"
+        }
+      ]
+    }
+  },
+  "processProof": {
+    "status": "checkpointed",
+    "proven": {
+      "version": 3,
+      "checkpoint": 1
+    },
+    "checkpoint": {
+      "n": 2,
+      "treeSize": 47,
+      "logRoot": "640812c60e4f7e8c0c9e13a654a5d2ef5584d96da00fd588ad1d576c4acb9893",
+      "stateRoot": "391cbccbac706988ed5f6f27d41d72fe894d7372de986b637505aba6f01d9f19"
+    },
+    "record": {
+      "entityType": "process",
+      "version": 3,
+      "stateHash": "cdfeefd55159a18bcde3c611cf170fe8d0397cbe99dd1c43bef6b6c7c89923c0",
+      "lastEventSeq": 5,
+      "deleted": false
+    },
+    "view": {
+      "name": "step",
+      "createdAt": 1796372571170,
+      "createdBy": "user-1",
+      "updatedAt": 1796372571170,
+      "deleted": false,
+      "properties": [],
+      "inputs": [
+        {
+          "id": "01a24026-2422-7081-93ca-ec89059d971c",
+          "ref": "01a24026-241a-7b77-9da2-4f21e08cd1eb"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "01a24026-2422-7081-93ca-ec8ad2d030be",
+          "ref": "01a24026-241a-7b77-9da2-4f22e6447cb2"
+        }
+      ]
+    },
+    "stateProof": {
+      "leaf": {
+        "key": "e58467118c06de179afe7dbd953a8b6e47b281e07dd831623d98d53f0e0c76d5",
+        "recordHash": "900cf3e1cfd2593b681c86e5d373114a672ed2a002cada2aa161d6107afd9fc1"
+      },
+      "steps": [
+        {
+          "d": 0,
+          "sibling": "ea0c8e02638ae3b36554e83a4532ffb8e2d7b8735a16591af73246d1fe93f196"
+        },
+        {
+          "d": 1,
+          "sibling": "823dd972ca03e7e8ba0ecdb7f9b0908b97e62a693efe2e6e4afe1510a80c6af7"
+        },
+        {
+          "d": 3,
+          "sibling": "81fbabeb394caed20440f4ba91d96f34677ca185c2cd9a11499945355ba11c66"
+        },
+        {
+          "d": 5,
+          "sibling": "530f170e31e132f1a96c18de614de2127ab7dd5d012e27e0219586f2ec8a2577"
+        }
+      ]
+    }
+  },
+  "deletedProof": {
+    "status": "checkpointed",
+    "proven": {
+      "version": 3,
+      "checkpoint": 1
+    },
+    "checkpoint": {
+      "n": 2,
+      "treeSize": 47,
+      "logRoot": "640812c60e4f7e8c0c9e13a654a5d2ef5584d96da00fd588ad1d576c4acb9893",
+      "stateRoot": "391cbccbac706988ed5f6f27d41d72fe894d7372de986b637505aba6f01d9f19"
+    },
+    "record": {
+      "entityType": "object",
+      "version": 3,
+      "stateHash": "58840312628d716857d1b870e826aeb975c187f555b21e03e236495b87f4077b",
+      "lastEventSeq": 34,
+      "deleted": true
+    },
+    "view": {
+      "name": "Wall A",
+      "createdAt": 1796372571179,
+      "createdBy": "user-1",
+      "updatedAt": 1796372571263,
+      "deleted": true,
+      "deletedAt": 1796372571263,
+      "deletedBy": "user-1",
+      "properties": [],
+      "address": {
+        "city": "Zurich",
+        "country": "CH"
+      }
+    },
+    "stateProof": {
+      "leaf": {
+        "key": "8e5c95a8a7478087d78133db7657eca5528c7d14ae25249bcc780379ce8436c2",
+        "recordHash": "0d80c20d78f4a2343ae2252f226694fe33eb038662c2670b27251f10138261d4"
+      },
+      "steps": [
+        {
+          "d": 0,
+          "sibling": "ea0c8e02638ae3b36554e83a4532ffb8e2d7b8735a16591af73246d1fe93f196"
+        },
+        {
+          "d": 1,
+          "sibling": "f42e25d2ece0256ba20eea0a23577cc041186b53897df2d74479cad3edfc8d53"
+        },
+        {
+          "d": 2,
+          "sibling": "e54d9ecd3fe6441114ba7b530277ab1c178e8ade83ee0b4f65e063c3289f5e7b"
+        }
+      ]
+    }
+  },
+  "eventProofs": {
+    "createAtLatest": {
+      "status": "checkpointed",
+      "event": {
+        "sequence": 1,
+        "commandId": "cmd-1",
+        "eventIndex": 0,
+        "entityId": "01a24026-2404-723e-be10-51f6ae5313d7",
+        "entityType": "object",
+        "version": 1,
+        "parentVersion": 0,
+        "operation": "create",
+        "schemaVersion": 1,
+        "payload": {
+          "name": "Wall A"
+        },
+        "actor": {
+          "iss": "https://issuer.test",
+          "sub": "user-1",
+          "userId": "user-1"
+        },
+        "timestamp": 1796372571140,
+        "payloadHash": "8063da81bb79fa29882c461cacaf740362cb8b37830fec1b838c061afc635134",
+        "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "ce3e1c4d486fb408b8afff2873d6ce291d5774ea4425c767dbd76af977012659"
+      },
+      "checkpoint": {
+        "n": 2,
+        "treeSize": 47,
+        "logRoot": "640812c60e4f7e8c0c9e13a654a5d2ef5584d96da00fd588ad1d576c4acb9893",
+        "stateRoot": "391cbccbac706988ed5f6f27d41d72fe894d7372de986b637505aba6f01d9f19"
+      },
+      "index": 0,
+      "proof": [
+        "d36ae30dda36ebb3847873dedfc6f8960c27fabe18fef170a4cd3e44f5f6e809",
+        "c8aba7696735d1d6fc56b920627b3052eb66304766290b9f6c36a88f77a10676",
+        "0a812e2070296f67303bb9ea8f52c8230cddbf5de6b10b7974fa69cb18900e46",
+        "a77df4425c744d1a8f1b3978f89bdb1c598a1229990749ca4855314e9410af2f",
+        "daf9c527bb15caa16395aa6ec97be4a1e1f4b9c0d0292893644d4c9ceba5a329",
+        "f6c73114ed5b8a46770d237613975da84f5d1b61e8cc923be1f03d9e1fdc742e"
+      ]
+    },
+    "createAtCheckpoint1": {
+      "status": "checkpointed",
+      "event": {
+        "sequence": 1,
+        "commandId": "cmd-1",
+        "eventIndex": 0,
+        "entityId": "01a24026-2404-723e-be10-51f6ae5313d7",
+        "entityType": "object",
+        "version": 1,
+        "parentVersion": 0,
+        "operation": "create",
+        "schemaVersion": 1,
+        "payload": {
+          "name": "Wall A"
+        },
+        "actor": {
+          "iss": "https://issuer.test",
+          "sub": "user-1",
+          "userId": "user-1"
+        },
+        "timestamp": 1796372571140,
+        "payloadHash": "8063da81bb79fa29882c461cacaf740362cb8b37830fec1b838c061afc635134",
+        "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "ce3e1c4d486fb408b8afff2873d6ce291d5774ea4425c767dbd76af977012659"
+      },
+      "checkpoint": {
+        "n": 1,
+        "treeSize": 34,
+        "logRoot": "cc0136d3463510adafc7e2207a0f65b8ea0285c43ca1036a649a13a15c88eeda",
+        "stateRoot": "7a4565eee83df87c6c424b84bb4c662b222f0e8f67a9eeec075ecd8a8d24c713"
+      },
+      "index": 0,
+      "proof": [
+        "d36ae30dda36ebb3847873dedfc6f8960c27fabe18fef170a4cd3e44f5f6e809",
+        "c8aba7696735d1d6fc56b920627b3052eb66304766290b9f6c36a88f77a10676",
+        "0a812e2070296f67303bb9ea8f52c8230cddbf5de6b10b7974fa69cb18900e46",
+        "a77df4425c744d1a8f1b3978f89bdb1c598a1229990749ca4855314e9410af2f",
+        "daf9c527bb15caa16395aa6ec97be4a1e1f4b9c0d0292893644d4c9ceba5a329",
+        "2b01924740bd3d804c40a913763e7dbe1fd8853caa97f7eceb789b1534016ba8"
+      ]
+    },
+    "withStateHash": {
+      "status": "checkpointed",
+      "event": {
+        "sequence": 37,
+        "commandId": "cmd-18",
+        "eventIndex": 1,
+        "entityId": "01a24026-2404-723e-be10-51f6ae5313d7",
+        "entityType": "object",
+        "version": 4,
+        "parentVersion": 3,
+        "operation": "set-attribute",
+        "schemaVersion": 1,
+        "payload": {
+          "key": "address",
+          "value": {
+            "city": "Sofia",
+            "country": "BG"
+          }
+        },
+        "actor": {
+          "iss": "https://issuer.test",
+          "sub": "user-1",
+          "userId": "user-1"
+        },
+        "timestamp": 1796372571395,
+        "payloadHash": "c95cae8eee41eefa8a2db08fcb80bdcaa428c7eb1573dc6ad7afddef90421d80",
+        "prevHash": "7d5ec7f4d26ba8b1e504bbe27f7211a594fe762e48add906fd0f79aabf33969a",
+        "hash": "d987c7f803822ca5e200abc58c918cc3e25e83859d0ea7f8dc50fd7b615500db",
+        "stateHash": "aa3efd1b0d8ad9a9966ccfb2b3ba2d00ff6b31dfe0bd6ca0f3b7c2983d3afa48"
+      },
+      "checkpoint": {
+        "n": 2,
+        "treeSize": 47,
+        "logRoot": "640812c60e4f7e8c0c9e13a654a5d2ef5584d96da00fd588ad1d576c4acb9893",
+        "stateRoot": "391cbccbac706988ed5f6f27d41d72fe894d7372de986b637505aba6f01d9f19"
+      },
+      "index": 36,
+      "proof": [
+        "05f3cae778112905a7089e2b67c3ab3737e2917e3ebd6b686d4b5895d84402be",
+        "bc921d71b232ed5e5a4df7935461fcfafc47daf29fd85018002183e663c02cde",
+        "3ffff265955c76fa15523a56e594e990c2992a1ac91f4dd0a9f2f211aff5438f",
+        "35e152dda613723f1afe19336675ad7c879e38baf68864828ddb8212006a5840",
+        "19bf9c69ab43d1b44f5b7516c8c4332bd9c527111728fb9d8341a91a709f4fc3"
+      ]
+    },
+    "processCreate": {
+      "status": "checkpointed",
+      "event": {
+        "sequence": 3,
+        "commandId": "cmd-2",
+        "eventIndex": 0,
+        "entityId": "01a24026-2422-7081-93ca-ec88456791dc",
+        "entityType": "process",
+        "version": 1,
+        "parentVersion": 0,
+        "operation": "create",
+        "schemaVersion": 1,
+        "payload": {
+          "name": "step"
+        },
+        "actor": {
+          "iss": "https://issuer.test",
+          "sub": "user-1",
+          "userId": "user-1"
+        },
+        "timestamp": 1796372571170,
+        "payloadHash": "b72440f53703c3b926e7b42841448eaa646d53d43a6665507504c2990782d010",
+        "prevHash": "553dfcbf0fad19ca2621962b2ec01100dd2a13aa494d7659653eec7a01b663d4",
+        "hash": "7c97a26d4aa5c20c85fd92120c7b97fe0444f1d208a28fdec50f38cb02cb70cf"
+      },
+      "checkpoint": {
+        "n": 2,
+        "treeSize": 47,
+        "logRoot": "640812c60e4f7e8c0c9e13a654a5d2ef5584d96da00fd588ad1d576c4acb9893",
+        "stateRoot": "391cbccbac706988ed5f6f27d41d72fe894d7372de986b637505aba6f01d9f19"
+      },
+      "index": 2,
+      "proof": [
+        "de105243d9e467a54117bd92c0542eea6c1793c124e9d081b15a13f27baaa09d",
+        "0073699433d2d0d5d20e61c246b9081b21558cbd693a8fbca177850ab2e79e22",
+        "0a812e2070296f67303bb9ea8f52c8230cddbf5de6b10b7974fa69cb18900e46",
+        "a77df4425c744d1a8f1b3978f89bdb1c598a1229990749ca4855314e9410af2f",
+        "daf9c527bb15caa16395aa6ec97be4a1e1f4b9c0d0292893644d4c9ceba5a329",
+        "f6c73114ed5b8a46770d237613975da84f5d1b61e8cc923be1f03d9e1fdc742e"
+      ]
+    }
+  },
+  "sealedProof": {
+    "status": "sealed",
+    "proven": {
+      "version": 4,
+      "checkpoint": 2
+    }
+  },
+  "sealedEventProof": {
+    "status": "sealed",
+    "event": {
+      "sequence": 49,
+      "commandId": "cmd-24",
+      "eventIndex": 0,
+      "entityId": "01a24026-2404-723e-be10-51f6ae5313d7",
+      "entityType": "object",
+      "version": 5,
+      "parentVersion": 4,
+      "operation": "set-attribute",
+      "schemaVersion": 1,
+      "payload": {
+        "key": "name",
+        "value": "Wall C"
+      },
+      "actor": {
+        "iss": "https://issuer.test",
+        "sub": "user-1",
+        "userId": "user-1"
+      },
+      "timestamp": 1796372572437,
+      "payloadHash": "bf02c560a23d03cf12d345013ea6f9313638798c7fdc47d7cb17b60caca20b86",
+      "prevHash": "5f4399bc33b6d3a008d7b50f95fad7b235b56dae7f5b7031741c21185f8f3af8",
+      "hash": "b092d8ba81234358c97bc57c0a61b0b8e7741befba9cbc2a1b407952719efdb7",
+      "stateHash": "4e66ca6c05f59ab4a07fc0c71843cfa83f25ee745431a74a9e34afa1ba653b4c"
+    }
+  }
+}

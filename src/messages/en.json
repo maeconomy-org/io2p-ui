@@ -1957,5 +1957,28 @@
       "thisYear": "This year",
       "lastYear": "Last year"
     }
+  },
+  "integrity": {
+    "badgeLabel": "Integrity: {status}",
+    "status": {
+      "pending": "Pending",
+      "sealed": "Sealed",
+      "checkpointed": "Checkpointed"
+    },
+    "explain": {
+      "pending": "Saved. This version is not in the event log yet.",
+      "sealed": "This version is in the event log. It waits for the next checkpoint.",
+      "checkpointed": "A checkpoint proves this exact version. Verify checks the proof in your browser."
+    },
+    "proven": "Version {version} is proven by checkpoint {checkpoint}.",
+    "verify": "Verify",
+    "result": {
+      "pinned": "Verified against checkpoint {checkpoint}. This is the first check in this browser, so it now trusts that checkpoint.",
+      "verified": "Verified against checkpoint {checkpoint}. It matches or extends the checkpoint this browser trusts.",
+      "statePending": "The log of checkpoint {checkpoint} extends the trusted one. Its state is proven after the next checkpoint.",
+      "notCheckpointed": "This version changed since you opened it. Reopen it and try again.",
+      "failed": "Verification failed ({reason}). Do not trust this data.",
+      "error": "Could not load the proof. Try again."
+    }
   }
 }

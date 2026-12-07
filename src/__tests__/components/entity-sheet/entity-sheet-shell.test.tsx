@@ -110,6 +110,14 @@ describe('EntitySheetShell', () => {
     expect(screen.getByText('deleted')).toBeInTheDocument()
   })
 
+  it('keeps a status control beside the title but out of the sheet name', () => {
+    renderShell({ status: <button type="button">Integrity: Sealed</button> })
+    expect(screen.getByRole('dialog', { name: 'Wall' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Integrity: Sealed' })
+    ).toBeInTheDocument()
+  })
+
   it('shows the skeleton and no form while loading', () => {
     renderShell({ loading: true })
     expect(document.body.querySelector('form')).toBeNull()
