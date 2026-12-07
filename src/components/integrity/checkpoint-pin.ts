@@ -1,6 +1,5 @@
 import type { CheckpointDTO } from 'io2p-client'
 
-/** Where the browser keeps the one checkpoint it trusts for a node. */
 export interface PinStore {
   read(): CheckpointDTO | undefined
   write(checkpoint: CheckpointDTO): void
@@ -19,10 +18,7 @@ function isCheckpoint(value: unknown): value is CheckpointDTO {
   )
 }
 
-/**
- * One pin per node origin: checkpoint numbers of two nodes have nothing in common. A value that
- * does not parse as a checkpoint reads as no pin, so the next check pins again.
- */
+/** One pin per node origin, as two nodes number checkpoints apart. Bad data reads as no pin. */
 export function localPinStore(storage: Storage, origin: string): PinStore {
   const key = KEY_PREFIX + origin
   return {

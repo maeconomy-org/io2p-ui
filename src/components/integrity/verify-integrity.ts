@@ -9,11 +9,9 @@ import type * as Verify from 'io2p-client/verify'
 import type { PinStore } from './checkpoint-pin'
 
 export type IntegrityCheck =
-  /** The state is proven under a checkpoint this browser trusts. */
   | { outcome: 'verified'; checkpoint: CheckpointDTO; firstUse: boolean }
   /** The log extends the pin, but the newest state root has no covering checkpoint yet. */
   | { outcome: 'state-pending'; checkpoint: CheckpointDTO }
-  /** No finished checkpoint holds the current version (it changed since the read). */
   | { outcome: 'not-checkpointed' }
   | { outcome: 'failed'; reason: Verify.VerifyFailure }
 
@@ -34,10 +32,8 @@ export interface IntegrityCheckDeps {
 }
 
 /**
- * Proves the entity's current state against the checkpoint this browser pinned for the node.
- * The first check pins the node's checkpoint (trust on first use). A later checkpoint is
- * accepted only when its log extends the pin and its state root is proven; the pin then moves
- * to it. A failed or partial check never moves the pin.
+ * The first check pins the node's checkpoint (trust on first use). A later checkpoint moves the
+ * pin only once its log extends the pin and its state root is proven.
  */
 export async function checkIntegrity(
   deps: IntegrityCheckDeps
@@ -80,8 +76,7 @@ export async function checkIntegrity(
     return { outcome: 'failed', reason: 'untrusted-checkpoint' }
   }
 
-  // The latest checkpoint's own event lands in the next tree. An idle node writes one cover
-  // checkpoint with an unchanged state root, so proving n − 1 in n proves n's state root.
+  // Checkpoint n's own event lands in tree n + 1; on an idle node n − 1 carries n's state root.
   const previous = await verify.verifyCheckpointProof(
     current.n - 1,
     logProven,
