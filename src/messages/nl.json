@@ -1957,5 +1957,28 @@
       "thisYear": "Dit jaar",
       "lastYear": "Vorig jaar"
     }
+  },
+  "integrity": {
+    "badgeLabel": "Integriteit: {status}",
+    "status": {
+      "pending": "In behandeling",
+      "sealed": "Verzegeld",
+      "checkpointed": "Gecontroleerd"
+    },
+    "explain": {
+      "pending": "Opgeslagen. Deze versie staat nog niet in het gebeurtenislogboek.",
+      "sealed": "Deze versie staat in het gebeurtenislogboek. Ze wacht op het volgende controlepunt.",
+      "checkpointed": "Een controlepunt bewijst precies deze versie. Verifiëren controleert het bewijs in uw browser."
+    },
+    "proven": "Versie {version} is bewezen door controlepunt {checkpoint}.",
+    "verify": "Verifiëren",
+    "result": {
+      "pinned": "Geverifieerd tegen controlepunt {checkpoint}. Dit is de eerste controle in deze browser, dus die vertrouwt dit controlepunt nu.",
+      "verified": "Geverifieerd tegen controlepunt {checkpoint}. Het komt overeen met of bouwt voort op het controlepunt dat deze browser vertrouwt.",
+      "statePending": "Het logboek van controlepunt {checkpoint} bouwt voort op het vertrouwde. De toestand is bewezen na het volgende controlepunt.",
+      "notCheckpointed": "Deze versie is gewijzigd sinds u ze opende. Open ze opnieuw en probeer het nog eens.",
+      "failed": "Verificatie mislukt ({reason}). Vertrouw deze gegevens niet.",
+      "error": "Het bewijs kon niet worden geladen. Probeer het opnieuw."
+    }
   }
 }

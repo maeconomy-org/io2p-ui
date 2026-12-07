@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import { Badge, Label } from '@/components/ui'
+import { IntegrityBadge } from '@/components/integrity/integrity-badge'
 import { canDelete, canEdit } from '@/components/entity-list'
 import { useProcesses } from '@/hooks/api/entities'
 import type { EntityDraft } from '@/lib/entity'
@@ -269,14 +270,24 @@ export function ProcessSheet({
             : (process?.name ?? '')
       }
       badges={
-        isDeleted && (
-          <Badge
-            variant="outline"
-            className="shrink-0 border-destructive text-destructive"
-          >
-            {t('common.deleted')}
-          </Badge>
-        )
+        <>
+          {isDeleted && (
+            <Badge
+              variant="outline"
+              className="shrink-0 border-destructive text-destructive"
+            >
+              {t('common.deleted')}
+            </Badge>
+          )}
+          {process?.integrity && (
+            <IntegrityBadge
+              key={process.currentVersion}
+              kind="process"
+              id={process.id}
+              integrity={process.integrity}
+            />
+          )}
+        </>
       }
       loading={loading}
       editing={editing}
