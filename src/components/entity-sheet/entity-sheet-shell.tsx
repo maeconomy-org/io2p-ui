@@ -62,6 +62,8 @@ export interface EntitySheetShellProps {
   title: string
   /** Status badges beside the title (deleted, system, …). */
   badges?: ReactNode
+  /** Controls beside the title, outside the heading, so they stay out of the sheet's name. */
+  status?: ReactNode
   loading: boolean
   /** Drops are only accepted in edit mode. */
   editing: boolean
@@ -111,6 +113,7 @@ export function EntitySheetShell({
   onOpenChange,
   title,
   badges,
+  status,
   loading,
   editing,
   isDirty,
@@ -176,10 +179,13 @@ export function EntitySheetShell({
           data-testid="entity-sheet"
         >
           <SheetHeader className="border-b px-6 py-4 pr-12">
-            <SheetTitle className="flex items-center gap-2">
-              <span className="min-w-0 truncate">{title}</span>
-              {badges}
-            </SheetTitle>
+            <div className="flex items-center gap-2">
+              <SheetTitle className="flex min-w-0 items-center gap-2">
+                <span className="min-w-0 truncate">{title}</span>
+                {badges}
+              </SheetTitle>
+              {status}
+            </div>
             <SheetDescription className="sr-only">{title}</SheetDescription>
           </SheetHeader>
 

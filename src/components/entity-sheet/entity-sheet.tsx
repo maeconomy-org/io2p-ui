@@ -353,24 +353,24 @@ export function EntitySheet({
             : (entity?.name ?? '')
       }
       badges={
-        <>
-          {isDeleted && (
-            <Badge
-              variant="outline"
-              className="shrink-0 border-destructive text-destructive"
-            >
-              {t('common.deleted')}
-            </Badge>
-          )}
-          {entity?.integrity && (
-            <IntegrityBadge
-              key={entity.currentVersion}
-              kind="object"
-              id={entity.id}
-              integrity={entity.integrity}
-            />
-          )}
-        </>
+        isDeleted && (
+          <Badge
+            variant="outline"
+            className="shrink-0 border-destructive text-destructive"
+          >
+            {t('common.deleted')}
+          </Badge>
+        )
+      }
+      status={
+        entity?.integrity && (
+          <IntegrityBadge
+            key={entity.currentVersion}
+            kind="object"
+            id={entity.id}
+            integrity={entity.integrity}
+          />
+        )
       }
       loading={loading}
       editing={editing}
