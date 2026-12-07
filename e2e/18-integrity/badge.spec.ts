@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '../fixtures/app'
+import { createProcess, openProcess } from '../utils/process'
 import {
+  gotoList,
   openCreateSheet,
   openObjectSheet,
   saveSheet,
@@ -16,14 +18,29 @@ import {
 const CHECKPOINT_WAIT_MS = Number(process.env.E2E_CHECKPOINT_WAIT_MS || 360_000)
 
 const NAME = `e2e-${Date.now()}-integrity`
+const PROCESS = `${NAME}-process`
 
 const rowFor = (page: Page) =>
   page.getByTestId('data-table-row').filter({ hasText: NAME }).first()
 
 async function openSheet(page: Page) {
-  await page.goto('/objects')
-  await expect(page.getByTestId('data-table')).toBeVisible()
+  await gotoList(page, '/objects')
   await openObjectSheet(page, rowFor(page))
+}
+
+/** Any status may show: with a fast worker the checkpoint can land before the read. */
+async function expectVerifyOnlyWhenCheckpointed(page: Page) {
+  const badge = page.getByTestId('integrity-badge')
+  await expect(badge).toHaveAccessibleName(
+    /^Integrity: (Pending|Sealed|Checkpointed)$/
+  )
+  const checkpointed = (await badge.getAttribute('aria-label'))?.endsWith(
+    'Checkpointed'
+  )
+  await badge.click()
+  await expect(page.getByTestId('integrity-verify')).toHaveCount(
+    checkpointed ? 1 : 0
+  )
 }
 
 /** A plain loop, not `toPass`: what is waited on is the worker, and the retry hides the reason. */
@@ -53,7 +70,7 @@ async function verify(page: Page) {
 test.describe.configure({ mode: 'serial' })
 
 test.describe('18 - integrity badge', () => {
-  test('IB1: a new version is not checkpointed yet, so there is nothing to verify', async ({
+  test('IB1: an object sheet shows the badge beside its name, and Verify only for a checkpoint', async ({
     page,
   }) => {
     await page.goto('/objects')
@@ -63,14 +80,16 @@ test.describe('18 - integrity badge', () => {
     await expect(sheet(page)).toBeHidden()
 
     await openSheet(page)
-    const badge = page.getByTestId('integrity-badge')
-    await expect(badge).toHaveAccessibleName(/Integrity: (Pending|Sealed)/)
+    await expect(sheet(page)).toHaveAccessibleName(NAME)
+    await expectVerifyOnlyWhenCheckpointed(page)
+  })
 
-    await badge.click()
-    await expect(
-      page.getByText(/not in the event log yet|waits for the next checkpoint/)
-    ).toBeVisible()
-    await expect(page.getByTestId('integrity-verify')).toHaveCount(0)
+  test('IB3: a process sheet shows the badge too', async ({ page }) => {
+    await createProcess(page, PROCESS, [NAME], NAME)
+    await gotoList(page, '/processes')
+    await openProcess(page, PROCESS)
+    await expect(sheet(page)).toHaveAccessibleName(PROCESS)
+    await expectVerifyOnlyWhenCheckpointed(page)
   })
 
   test('IB2: Verify pins the checkpoint, keeps it across a reload, and fails on a bad pin', async ({
