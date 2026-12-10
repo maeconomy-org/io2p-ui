@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { EntityColumnDef } from '@/components/entity-list'
 import type { ObjectListItem } from 'io2p-client'
 
 import { isCappedCount, TOTAL_CAP } from '@/lib/list-total'
@@ -58,8 +58,8 @@ export function buildObjectColumns({
   enableSelection = false,
   isDeleting = false,
   isRestoring = false,
-}: BuildObjectColumnsOptions): ColumnDef<ObjectListItem, unknown>[] {
-  const cols: ColumnDef<ObjectListItem, unknown>[] = []
+}: BuildObjectColumnsOptions): EntityColumnDef<ObjectListItem>[] {
+  const cols: EntityColumnDef<ObjectListItem>[] = []
   const childCountText = (count: number) =>
     isCappedCount(count)
       ? t('common.totalMoreThan', { count: TOTAL_CAP })

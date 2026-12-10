@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
-import type { VisibilityState } from '@tanstack/react-table'
+import type { ColumnVisibilityState } from '@tanstack/react-table'
 
 import type { PreferenceValues } from '@/constants/preferences'
 import { usePreference } from './use-preference'
@@ -19,7 +19,7 @@ type ColumnPreferenceKey = {
  */
 export function useColumnVisibility(
   key: ColumnPreferenceKey
-): [VisibilityState, (next: VisibilityState) => void] {
+): [ColumnVisibilityState, (next: ColumnVisibilityState) => void] {
   const [hidden, setHidden] = usePreference(key)
 
   const visibility = useMemo(
@@ -28,7 +28,7 @@ export function useColumnVisibility(
   )
 
   const setVisibility = useCallback(
-    (next: VisibilityState) => {
+    (next: ColumnVisibilityState) => {
       setHidden(
         Object.entries(next)
           .filter(([, visible]) => visible === false)

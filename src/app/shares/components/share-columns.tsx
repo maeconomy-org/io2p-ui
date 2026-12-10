@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { EntityColumnDef } from '@/components/entity-list'
 import type { ShareDTO } from 'io2p-client'
 import { Boxes, Copy, Pencil, Trash2, Users } from 'lucide-react'
 
@@ -29,7 +29,7 @@ export function buildShareColumns({
 }: {
   t: (key: string) => string
   actions: ShareColumnActions
-}): ColumnDef<ShareDTO, unknown>[] {
+}): EntityColumnDef<ShareDTO>[] {
   return [
     selectColumn<ShareDTO>(),
     nameColumn<ShareDTO>((s) => s.name, {

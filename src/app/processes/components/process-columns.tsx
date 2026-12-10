@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { EntityColumnDef } from '@/components/entity-list'
 import type { ProcessListItem } from 'io2p-client'
 import { ArrowRight, Pencil, RotateCcw, Share2, Trash2 } from 'lucide-react'
 
@@ -43,7 +43,7 @@ export function buildProcessColumns({
   t,
   actions,
   currentUserId,
-}: BuildProcessColumnsOptions): ColumnDef<ProcessListItem, unknown>[] {
+}: BuildProcessColumnsOptions): EntityColumnDef<ProcessListItem>[] {
   return [
     selectColumn<ProcessListItem>(),
     nameColumn<ProcessListItem>((p) => p.name, {

@@ -1,6 +1,6 @@
 'use client'
 
-import type { ColumnDef } from '@tanstack/react-table'
+import type { EntityColumnDef } from '@/components/entity-list'
 import { FileSpreadsheet, Upload } from 'lucide-react'
 
 import { Button } from '@/components/ui'
@@ -23,7 +23,7 @@ import {
  * anything, which is the reason the accordion existed. Detail then earns a route of its own
  * instead of pushing every other job off the screen.
  */
-function buildColumns(): ColumnDef<LabJob, unknown>[] {
+function buildColumns(): EntityColumnDef<LabJob>[] {
   return [
     {
       id: 'file',

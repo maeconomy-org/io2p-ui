@@ -1,12 +1,13 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import type { ColumnDef, VisibilityState } from '@tanstack/react-table'
+import type { ColumnVisibilityState } from '@tanstack/react-table'
 
 import {
   getSelectColumn,
   DataTableColumnToggle,
   DataTable,
 } from '@/components/entity-list/data-table'
+import type { EntityColumnDef } from '@/components/entity-list/table-features'
 
 // Declare mock fns via vi.hoisted so they're available inside vi.mock factories
 const { mockT } = vi.hoisted(() => ({
@@ -26,9 +27,8 @@ describe('getSelectColumn', () => {
     expect(col.id).toBe('select')
   })
 
-  it('should disable sorting and hiding', () => {
+  it('should disable hiding', () => {
     const col = getSelectColumn()
-    expect(col.enableSorting).toBe(false)
     expect(col.enableHiding).toBe(false)
   })
 
@@ -91,7 +91,7 @@ interface TestRow {
   name: string
 }
 
-const TEST_COLUMNS: ColumnDef<TestRow, unknown>[] = [
+const TEST_COLUMNS: EntityColumnDef<TestRow>[] = [
   { accessorKey: 'name', header: 'Name' },
 ]
 
@@ -132,7 +132,7 @@ describe('DataTable', () => {
   })
 
   it('should hide columns based on columnVisibility', () => {
-    const visibility: VisibilityState = { name: false }
+    const visibility: ColumnVisibilityState = { name: false }
 
     render(
       <DataTable

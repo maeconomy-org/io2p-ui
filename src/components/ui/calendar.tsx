@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
 
-/** The shadcn Calendar on react-day-picker 9. */
+/** The shadcn Calendar on react-day-picker 10. */
 function Calendar({
   className,
   classNames,

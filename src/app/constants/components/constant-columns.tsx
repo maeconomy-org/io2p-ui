@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { EntityColumnDef } from '@/components/entity-list'
 import type { ConstantDTO } from 'io2p-client'
 import { AlertCircle, Pencil, RotateCcw, Share2, Trash2 } from 'lucide-react'
 
@@ -36,7 +36,7 @@ interface BuildConstantColumnsOptions {
 export function buildConstantColumns({
   t,
   actions,
-}: BuildConstantColumnsOptions): ColumnDef<ConstantDTO, unknown>[] {
+}: BuildConstantColumnsOptions): EntityColumnDef<ConstantDTO>[] {
   return [
     selectColumn<ConstantDTO>(),
     nameColumn<ConstantDTO>((c) => c.name, {

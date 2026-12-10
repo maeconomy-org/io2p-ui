@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { EntityColumnDef } from '@/components/entity-list'
 import type { TemplateListItem } from 'io2p-client'
 
 import { Badge } from '@/components/ui'
@@ -30,7 +30,7 @@ interface BuildTemplateColumnsOptions {
 export function buildTemplateColumns({
   t,
   actions,
-}: BuildTemplateColumnsOptions): ColumnDef<TemplateListItem, unknown>[] {
+}: BuildTemplateColumnsOptions): EntityColumnDef<TemplateListItem>[] {
   return [
     selectColumn<TemplateListItem>(),
     nameColumn<TemplateListItem>((template) => template.name, {

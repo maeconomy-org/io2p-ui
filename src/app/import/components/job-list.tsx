@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { EntityColumnDef } from '@/components/entity-list'
 import { FileSpreadsheet, Upload } from 'lucide-react'
 
 import { Button } from '@/components/ui'
@@ -27,7 +27,7 @@ const PAGE_SIZE = 20
  */
 type Translate = ReturnType<typeof useTranslations>
 
-function buildColumns(t: Translate): ColumnDef<ImportJob, unknown>[] {
+function buildColumns(t: Translate): EntityColumnDef<ImportJob>[] {
   return [
     {
       id: 'file',

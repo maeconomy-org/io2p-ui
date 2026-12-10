@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
 import {
   ArrowDown,
   ArrowUp,
@@ -30,6 +30,7 @@ import { MarkedName } from '@/components/search-highlight'
 import { cn } from '@/lib/utils'
 
 import { getSelectColumn } from './data-table'
+import type { EntityColumnDef } from './table-features'
 import type { CoverImage } from 'io2p-client'
 
 import { CountUnavailable } from './count-unavailable'
@@ -184,20 +185,19 @@ function SortableHeader({
  * column outside that set gets the menu WITHOUT the sort entries rather than no
  * menu at all — otherwise it could never be hidden from its own header.
  */
-function headerCell<T>(
+function headerCell<T extends RowData>(
   id: string,
   label: string,
   sortable: boolean | undefined
-): Pick<ColumnDef<T, unknown>, 'header' | 'enableSorting'> {
+): Pick<EntityColumnDef<T>, 'header'> {
   return {
-    enableSorting: false,
     header: () => (
       <SortableHeader field={id} label={label} sortable={sortable === true} />
     ),
   }
 }
 
-export function selectColumn<T>(): ColumnDef<T, unknown> {
+export function selectColumn<T extends RowData>(): EntityColumnDef<T> {
   return getSelectColumn<T>()
 }
 
@@ -208,17 +208,16 @@ export function selectColumn<T>(): ColumnDef<T, unknown> {
  * Fixed size so a row without a cover is exactly as tall as one with it; a column that changes the
  * row height as covers arrive would make the whole table jump on load.
  */
-export function coverColumn<T>(
+export function coverColumn<T extends RowData>(
   getCover: (row: T) => CoverImage | null | undefined,
   getName: (row: T) => string
-): ColumnDef<T, unknown> {
+): EntityColumnDef<T> {
   return {
     id: 'cover',
     header: () => null,
     cell: ({ row }) => (
       <CoverCell cover={getCover(row.original)} name={getName(row.original)} />
     ),
-    enableSorting: false,
     enableHiding: false,
     size: 40,
     // The default px-4 is for text. On a 40px thumbnail it doubled the column and left 32px of dead
@@ -227,12 +226,12 @@ export function coverColumn<T>(
   }
 }
 
-export function textColumn<T>(
+export function textColumn<T extends RowData>(
   id: string,
   header: string,
   get: (row: T) => ReactNode,
   opts: SortableOpts = {}
-): ColumnDef<T, unknown> {
+): EntityColumnDef<T> {
   return {
     id,
     ...headerCell<T>(id, header, opts.sortable),
@@ -240,10 +239,10 @@ export function textColumn<T>(
   }
 }
 
-export function idColumn<T>(
+export function idColumn<T extends RowData>(
   get: (row: T) => string,
   header = 'ID'
-): ColumnDef<T, unknown> {
+): EntityColumnDef<T> {
   return {
     id: 'id',
     ...headerCell<T>('id', header, false),
@@ -265,12 +264,12 @@ export function formatTimestamp(ms?: number): string {
   return new Date(ms).toLocaleString()
 }
 
-export function timestampColumn<T>(
+export function timestampColumn<T extends RowData>(
   id: string,
   header: string,
   get: (row: T) => number | undefined,
   opts: SortableOpts = {}
-): ColumnDef<T, unknown> {
+): EntityColumnDef<T> {
   return {
     id,
     ...headerCell<T>(id, header, opts.sortable),
@@ -282,7 +281,7 @@ export function timestampColumn<T>(
   }
 }
 
-export function nameColumn<T>(
+export function nameColumn<T extends RowData>(
   getName: (row: T) => string,
   options: {
     header?: string
@@ -296,7 +295,7 @@ export function nameColumn<T>(
     /** The badge text for a child count (a capped count reads "1,000+"). */
     formatChildCount?: (count: number) => string
   } = {}
-): ColumnDef<T, unknown> {
+): EntityColumnDef<T> {
   const { header = 'Name', getChildCount, getDeleted } = options
   return {
     id: 'name',
@@ -352,15 +351,14 @@ export function nameColumn<T>(
   }
 }
 
-export function actionsColumn<T>(
+export function actionsColumn<T extends RowData>(
   render: (row: T) => ReactNode,
   header = ''
-): ColumnDef<T, unknown> {
+): EntityColumnDef<T> {
   return {
     id: 'actions',
     header: () => <span className="block text-right">{header}</span>,
     enableHiding: false,
-    enableSorting: false,
     cell: ({ row }) => render(row.original),
   }
 }

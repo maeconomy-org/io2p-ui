@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { EntityColumnDef } from '@/components/entity-list'
 import { Pencil, RefreshCw, RotateCcw, Trash2 } from 'lucide-react'
 
 import { Badge } from '@/components/ui'
@@ -52,7 +52,7 @@ export function buildRollupRuleColumns({
   locale,
   actions,
   replacedKeys,
-}: BuildRollupRuleColumnsOptions): ColumnDef<RollupRuleDTO, unknown>[] {
+}: BuildRollupRuleColumnsOptions): EntityColumnDef<RollupRuleDTO>[] {
   return [
     selectColumn<RollupRuleDTO>(),
     // The rule stores only the key. The label is resolved from the dictionary for display — the
