@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { EntityColumnDef } from '@/components/entity-list'
 import type { FormulaDTO } from 'io2p-client'
 import { AlertTriangle, Copy, RotateCcw, Trash2, Share2 } from 'lucide-react'
 
@@ -38,7 +38,7 @@ interface BuildFormulaColumnsOptions {
 export function buildFormulaColumns({
   t,
   actions,
-}: BuildFormulaColumnsOptions): ColumnDef<FormulaDTO, unknown>[] {
+}: BuildFormulaColumnsOptions): EntityColumnDef<FormulaDTO>[] {
   return [
     selectColumn<FormulaDTO>(),
     nameColumn<FormulaDTO>((f) => f.name, {

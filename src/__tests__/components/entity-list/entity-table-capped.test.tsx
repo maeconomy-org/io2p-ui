@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { EntityColumnDef } from '@/components/entity-list'
 import type { Page } from 'io2p-client'
 
 import en from '@/messages/en.json'
@@ -11,7 +11,7 @@ interface Row {
   id: string
 }
 
-const columns: ColumnDef<Row, unknown>[] = [
+const columns: EntityColumnDef<Row>[] = [
   { id: 'id', header: 'Id', cell: ({ row }) => row.original.id },
 ]
 

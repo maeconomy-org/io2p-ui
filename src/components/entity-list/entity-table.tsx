@@ -2,23 +2,23 @@
 
 import { useMemo, useRef, type ReactNode } from 'react'
 import type {
-  ColumnDef,
+  ColumnVisibilityState,
   OnChangeFn,
-  Row,
+  RowData,
   RowSelectionState,
-  VisibilityState,
 } from '@tanstack/react-table'
 import type { Page } from 'io2p-client'
 
 import { DataTable } from './data-table'
+import type { EntityColumnDef, EntityRow } from './table-features'
 import { SearchMarkProvider } from '@/components/search-highlight'
 
 import { pageMeta } from './page-meta'
 import { HideProvider, SortProvider } from './columns'
 import type { EntitySort } from './use-entity-list-query'
 
-export interface EntityTableProps<T> {
-  columns: ColumnDef<T, unknown>[]
+export interface EntityTableProps<T extends RowData> {
+  columns: EntityColumnDef<T>[]
   page?: Page<T>
   getRowId: (row: T) => string
   fetching?: boolean
@@ -47,10 +47,10 @@ export interface EntityTableProps<T> {
 
   rowSelection?: RowSelectionState
   onRowSelectionChange?: OnChangeFn<RowSelectionState>
-  enableRowSelection?: boolean | ((row: Row<T>) => boolean)
+  enableRowSelection?: boolean | ((row: EntityRow<T>) => boolean)
 
-  columnVisibility?: VisibilityState
-  onColumnVisibilityChange?: OnChangeFn<VisibilityState>
+  columnVisibility?: ColumnVisibilityState
+  onColumnVisibilityChange?: OnChangeFn<ColumnVisibilityState>
 
   onRowClick?: (row: T) => void
   /** Fired on pointer-enter — used to prefetch the row's detail. */
@@ -68,7 +68,7 @@ export interface EntityTableProps<T> {
   hasPinnedRows?: boolean
 }
 
-export function EntityTable<T>({
+export function EntityTable<T extends RowData>({
   columns,
   page,
   getRowId,

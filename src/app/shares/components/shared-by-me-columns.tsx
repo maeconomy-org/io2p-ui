@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { EntityColumnDef } from '@/components/entity-list'
 import type { SharedByMeItem } from 'io2p-client'
 import { Ban, Users } from 'lucide-react'
 
@@ -47,7 +47,7 @@ export function buildSharedByMeColumns({
   t: (key: string, values?: Record<string, string | number>) => string
   onManage: (item: SharedByMeItem) => void
   onRevokeAll: (item: SharedByMeItem) => void
-}): ColumnDef<SharedByMeItem, unknown>[] {
+}): EntityColumnDef<SharedByMeItem>[] {
   // The node resolves the grantee's name on the row. Absent means unresolved, not blank — the id
   // keeps an unresolvable grantee visible instead of rendering an empty cell that reads as nobody.
   const labelFor = (grant: Grant) =>

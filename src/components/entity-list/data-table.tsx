@@ -3,14 +3,13 @@
 import { ReactNode, useEffect, useRef } from 'react'
 import {
   flexRender,
-  getCoreRowModel,
-  useReactTable,
-  type ColumnDef,
-  type Row,
-  type RowSelectionState,
-  type VisibilityState,
+  useTable,
+  type CellData,
+  type ColumnVisibilityState,
   type OnChangeFn,
   type RowData,
+  type RowSelectionState,
+  type TableFeatures,
 } from '@tanstack/react-table'
 import { ChevronDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -36,8 +35,18 @@ import {
 import { ListErrorAlert } from '@/components/list-error'
 import { cn } from '@/lib/utils'
 
+import {
+  entityTableFeatures,
+  type EntityColumnDef,
+  type EntityRow,
+} from './table-features'
+
 declare module '@tanstack/react-table' {
-  interface ColumnMeta<TData extends RowData, TValue> {
+  interface ColumnMeta<
+    in out TFeatures extends TableFeatures,
+    in out TData extends RowData,
+    TValue extends CellData = CellData,
+  > {
     /**
      * Padding/alignment for this column's cells. The default `px-4` is right for text and far too
      * generous for a 40px thumbnail — it doubled the column's width and pushed the name away from
@@ -79,9 +88,9 @@ export interface DataTablePaginationProps {
   pastEnd?: boolean
 }
 
-export interface DataTableProps<TData> {
+export interface DataTableProps<TData extends RowData> {
   /** Column definitions (TanStack Table ColumnDef) */
-  columns: ColumnDef<TData, unknown>[]
+  columns: EntityColumnDef<TData>[]
   /** Row data array */
   data: TData[]
   /** Unique row identifier — maps each row to a stable key (e.g. uuid) */
@@ -97,13 +106,13 @@ export interface DataTableProps<TData> {
    * to disable selection on a per-row basis (e.g. excluding draft rows from
    * "select all").
    */
-  enableRowSelection?: boolean | ((row: Row<TData>) => boolean)
+  enableRowSelection?: boolean | ((row: EntityRow<TData>) => boolean)
 
   // -- Column visibility --
   /** Controlled column visibility state */
-  columnVisibility?: VisibilityState
+  columnVisibility?: ColumnVisibilityState
   /** Callback when visibility changes */
-  onColumnVisibilityChange?: OnChangeFn<VisibilityState>
+  onColumnVisibilityChange?: OnChangeFn<ColumnVisibilityState>
 
   // -- Pagination (server-side) --
   /** Pagination info — omit to hide pagination */
@@ -159,7 +168,9 @@ export interface DataTableProps<TData> {
 // Select column helper
 // ---------------------------------------------------------------------------
 
-export function getSelectColumn<TData>(): ColumnDef<TData, unknown> {
+export function getSelectColumn<
+  TData extends RowData,
+>(): EntityColumnDef<TData> {
   return {
     id: 'select',
     header: ({ table }) => (
@@ -180,7 +191,6 @@ export function getSelectColumn<TData>(): ColumnDef<TData, unknown> {
         onClick={(e) => e.stopPropagation()}
       />
     ),
-    enableSorting: false,
     enableHiding: false,
     size: 20,
   }
@@ -197,8 +207,8 @@ interface ColumnToggleItem {
 
 interface DataTableColumnToggleProps {
   columns: ColumnToggleItem[]
-  columnVisibility: VisibilityState
-  onColumnVisibilityChange: (visibility: VisibilityState) => void
+  columnVisibility: ColumnVisibilityState
+  onColumnVisibilityChange: (visibility: ColumnVisibilityState) => void
 }
 
 export function DataTableColumnToggle({
@@ -250,7 +260,7 @@ export function DataTableColumnToggle({
 // DataTable component
 // ---------------------------------------------------------------------------
 
-export function DataTable<TData>({
+export function DataTable<TData extends RowData>({
   columns,
   data,
   getRowId,
@@ -283,11 +293,11 @@ export function DataTable<TData>({
 }: DataTableProps<TData>) {
   const t = useTranslations()
 
-  const table = useReactTable({
+  const table = useTable({
+    features: entityTableFeatures,
     data,
     columns,
     getRowId,
-    getCoreRowModel: getCoreRowModel(),
     // Server-side pagination — we don't use client-side pagination model
     manualPagination: true,
     rowCount: pagination?.totalElements,

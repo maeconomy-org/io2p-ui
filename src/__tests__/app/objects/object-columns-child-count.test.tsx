@@ -2,12 +2,13 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createTranslator, NextIntlClientProvider } from 'next-intl'
-import { flexRender, type CellContext } from '@tanstack/react-table'
+import { flexRender } from '@tanstack/react-table'
 import type { ObjectListItem } from 'io2p-client'
 
 import en from '@/messages/en.json'
 import nl from '@/messages/nl.json'
 import { buildObjectColumns } from '@/app/objects/components/object-columns'
+import type { EntityCellContext } from '@/components/entity-list'
 
 const actions = {
   onViewDetails: vi.fn(),
@@ -34,7 +35,7 @@ function cell(
   )!
   const context = {
     row: { original: { id: 'o-1', name: 'Blok A', ...row } },
-  } as unknown as CellContext<ObjectListItem, unknown>
+  } as unknown as EntityCellContext<ObjectListItem>
   render(
     <NextIntlClientProvider
       locale={locale}
