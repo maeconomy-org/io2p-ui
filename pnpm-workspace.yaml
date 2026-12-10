@@ -67,7 +67,6 @@ overrides:
   # The rest of the exceljs subtree, plus build-time tooling.
   tmp@<0.2.6: '>=0.2.6'
   uuid@<11.1.1: '>=11.1.1'
-  ws@<7.5.11: '>=7.5.11'
   '@babel/core@<7.29.1': '>=7.29.1'
   '@opentelemetry/core@<2.8.0': '>=2.8.0'
   vite@<8.2.4: '>=8.2.4'
@@ -83,6 +82,44 @@ overrides:
   # CAPPED TO THE 6 LINE: tailwind 3 and postcss-nested both ask for ^6.1.0, and
   # an open floor resolves to 7.x.
   'postcss-selector-parser@>=6.1.0 <6.1.5': '^6.1.5'
+  # Lint only, under eslint. Three Windows-only injection advisories, one
+  # critical (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f).
+  # eslint asks ^7.0.x. A caret, not >=, so the floor does not jump to 8.x.
+  cross-spawn@<7.1.1: '^7.1.1'
+  # Lint (typescript-estree asks ^10) and build (glob 13). Three DoS and
+  # escape() advisories, fixed only on the 11 line. Same floor as io2p-auth. The
+  # 3.x and 5.x copies (eslint-plugin-react, archiver) are outside the range.
+  minimatch@>=7.0.0 <11.0.8: '^11.0.8'
+  # Build only: @sentry/nextjs 10 > @sentry/bundler-plugins asks ^13.0.6. The
+  # 13 line has no fix for GHSA-qxr8-q827-836c. The plugin imports only the
+  # named `glob()`, and Sentry 11 itself asks ^14.0.6.
+  glob@>=13.0.0 <14.0.6: '^14.0.6'
+  # Dev only: @next/bundle-analyzer > webpack-bundle-analyzer, the one copy.
+  # Pong flood DoS. Unversioned key for the same reason as nanoid. The parent
+  # asks ^7.3.1, and an older open floor here had already moved it to 8.x.
+  ws: '^8.23.0'
+  # Build only, under webpack and vite. A sourcemap sourcesContent leak.
+  terser@<5.51.3: '^5.51.3'
+  # Server OTel, under @grpc/proto-loader (asks ^7.2.5). Two decoder advisories.
+  # A caret, so the floor does not jump to 8.x.
+  protobufjs@<7.6.6: '^7.6.6'
   # Under postcss and vitest coverage (magicast). Event-loop DoS through crafted
   # indexed source-map offsets; dev toolchain only.
   source-map-js@<1.2.2: '>=1.2.2'
+
+# Advisories with NO patched release on the line in use, so no override can
+# clear them. Remove each entry once a fix ships and add an override floor.
+auditConfig:
+  ignoreGhsas:
+    # glob <=14.0.5: an absolute `ignore` pattern is skipped when root or cwd
+    # is set. The only copy left is glob 7 under exceljs > archiver-utils
+    # (asks ^7.1.4), and the 7 line has no fix. archiver-utils builds zips from
+    # in-memory entries here, with no ignore patterns. The 13 copy is moved to
+    # 14.0.6+ by the override above.
+    - GHSA-c6wh-w8c3-cv3g
+    # unzipper <=0.12.3: Zip Slip when it extracts to disk. exceljs 4.4.0 (the
+    # latest) asks ^0.10.11. A 0.12 floor breaks the build: exceljs puts unzipper
+    # in the browser bundle, and 0.12 requires '@aws-sdk/client-s3'. The UI
+    # reads sheets in the browser with `workbook.xlsx.load` (JSZip) and never
+    # extracts to a file system.
+    - GHSA-2756-j7rr-9464
