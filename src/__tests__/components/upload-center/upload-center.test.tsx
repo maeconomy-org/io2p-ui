@@ -141,4 +141,82 @@ describe('UploadCenter', () => {
     fireEvent.click(screen.getByTestId('upload-center-clear'))
     expect(mockUpload.clearCompleted).toHaveBeenCalledTimes(1)
   })
+
+  it('says the server is checking when only verifying tasks remain', () => {
+    setUpload({
+      tasks: [{ id: '1', status: 'verifying', progress: 100 }] as any,
+      summary: {
+        total: 1,
+        completed: 0,
+        failed: 0,
+        pending: 0,
+        uploading: 0,
+        verifying: 1,
+      } as any,
+      isIdle: false,
+    })
+    render(<UploadCenter />)
+
+    expect(screen.getByText(/centerChecking.*count.*1/)).toBeInTheDocument()
+    expect(
+      screen.getByText('uploads.centerStatusVerifying')
+    ).toBeInTheDocument()
+    expect(screen.queryByTestId('upload-task-cancel-1')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('upload-center-idle')).not.toBeInTheDocument()
+  })
+
+  it('shows why the server refused the bytes, and offers a retry', () => {
+    setUpload({
+      tasks: [
+        {
+          id: '1',
+          status: 'failed',
+          error: 'size-mismatch',
+          failure: 'size-mismatch',
+        },
+      ] as any,
+      summary: {
+        total: 1,
+        completed: 0,
+        failed: 1,
+        pending: 0,
+        uploading: 0,
+      },
+      isIdle: true,
+    })
+    render(<UploadCenter />)
+
+    expect(screen.getByTestId('upload-task-error-1')).toHaveTextContent(
+      'uploads.centerFailureSizeMismatch'
+    )
+    expect(screen.getByTestId('upload-task-retry-1')).toBeInTheDocument()
+  })
+
+  it('offers no retry after a check timeout, since the file may still turn ready', () => {
+    setUpload({
+      tasks: [
+        {
+          id: '1',
+          status: 'failed',
+          error: 'check-timeout',
+          failure: 'check-timeout',
+        },
+      ] as any,
+      summary: {
+        total: 1,
+        completed: 0,
+        failed: 1,
+        pending: 0,
+        uploading: 0,
+      },
+      isIdle: true,
+    })
+    render(<UploadCenter />)
+
+    expect(screen.getByTestId('upload-task-error-1')).toHaveTextContent(
+      'uploads.centerFailureCheckTimeout'
+    )
+    expect(screen.queryByTestId('upload-task-retry-1')).not.toBeInTheDocument()
+    expect(screen.getByTestId('upload-task-remove-1')).toBeInTheDocument()
+  })
 })

@@ -844,8 +844,13 @@
     "centerAnnounceFailed": "Upload van {fileName} mislukt",
     "centerCancel": "Upload annuleren",
     "centerCancelling": "Annuleren…",
+    "centerChecking": "Server controleert {count, plural, one {# bestand} other {# bestanden}}",
     "centerClear": "Wissen",
     "centerFailed": "{count} mislukt",
+    "centerFailureCheckTimeout": "De server controleert dit bestand nog. Laad de pagina later opnieuw om het te zien.",
+    "centerFailureHashMismatch": "Het bestand is tijdens het uploaden veranderd. Upload het opnieuw.",
+    "centerFailureMissingObject": "De server heeft het bestand niet gekregen. Upload het opnieuw.",
+    "centerFailureSizeMismatch": "De server kreeg een andere grootte dan verwacht. Upload het opnieuw.",
     "centerIdle": "Alle uploads voltooid",
     "centerInProgress": "{done} van {total} uploaden",
     "centerRemove": "Verwijderen uit lijst",
@@ -854,7 +859,8 @@
     "centerStatusDone": "Gereed",
     "centerStatusFailed": "Mislukt",
     "centerStatusPending": "Wachten…",
-    "centerStatusUploading": "Uploaden…"
+    "centerStatusUploading": "Uploaden…",
+    "centerStatusVerifying": "Controleren…"
   },
   "processes": {
     "title": "I/O-processen",

@@ -844,8 +844,13 @@
     "centerAnnounceFailed": "Upload of {fileName} failed",
     "centerCancel": "Cancel upload",
     "centerCancelling": "Cancelling…",
+    "centerChecking": "Server is checking {count, plural, one {# file} other {# files}}",
     "centerClear": "Clear",
     "centerFailed": "{count} failed",
+    "centerFailureCheckTimeout": "The server is still checking this file. Reload the page later to see it.",
+    "centerFailureHashMismatch": "The file changed during the upload. Upload it again.",
+    "centerFailureMissingObject": "The server did not get the file. Upload it again.",
+    "centerFailureSizeMismatch": "The server got a different size than expected. Upload it again.",
     "centerIdle": "All uploads complete",
     "centerInProgress": "Uploading {done} of {total}",
     "centerRemove": "Remove from list",
@@ -854,7 +859,8 @@
     "centerStatusDone": "Done",
     "centerStatusFailed": "Failed",
     "centerStatusPending": "Waiting…",
-    "centerStatusUploading": "Uploading…"
+    "centerStatusUploading": "Uploading…",
+    "centerStatusVerifying": "Checking…"
   },
   "processes": {
     "title": "I/O Processes",
