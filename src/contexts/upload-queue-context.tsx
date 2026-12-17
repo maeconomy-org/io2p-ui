@@ -23,6 +23,7 @@ export interface UploadQueueSummary {
   pending: number
   uploading: number
   cancelling: number
+  verifying: number
   completed: number
   failed: number
 }
@@ -30,7 +31,7 @@ export interface UploadQueueSummary {
 export interface UploadQueueValue {
   tasks: UploadTask[]
   summary: UploadQueueSummary
-  /** Nothing queued or in flight — safe to navigate away. */
+  /** Nothing queued, in flight or being checked by the server. */
   isIdle: boolean
   enqueue: (
     items: Omit<
@@ -147,6 +148,7 @@ export function UploadQueueProvider({ children }: { children: ReactNode }) {
       pending: 0,
       uploading: 0,
       cancelling: 0,
+      verifying: 0,
       completed: 0,
       failed: 0,
     }
@@ -157,19 +159,21 @@ export function UploadQueueProvider({ children }: { children: ReactNode }) {
     return s
   }, [tasks])
 
-  const isIdle = summary.pending === 0 && summary.uploading === 0
+  const bytesInFlight = summary.pending > 0 || summary.uploading > 0
+  const isIdle = !bytesInFlight && summary.verifying === 0
 
   // Bytes in flight are lost on a reload, and the user has no way to know that — so let the browser
   // ask. Only while something is actually running; an always-on guard trains people to ignore it.
+  // A verifying file is already stored, and the server attaches it without this tab.
   useEffect(() => {
-    if (isIdle) return
+    if (!bytesInFlight) return
     const handler = (e: BeforeUnloadEvent) => {
       e.preventDefault()
       e.returnValue = '' // Chrome only shows the prompt when this is set
     }
     window.addEventListener('beforeunload', handler)
     return () => window.removeEventListener('beforeunload', handler)
-  }, [isIdle])
+  }, [bytesInFlight])
 
   const value = useMemo<UploadQueueValue>(
     () => ({

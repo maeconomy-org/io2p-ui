@@ -185,3 +185,117 @@ describe('UploadQueue', () => {
 })
 
 afterEach(() => vi.useRealTimers())
+
+describe('UploadQueue — the server check after complete', () => {
+  function verifyingClient(get: ReturnType<typeof vi.fn>) {
+    const upload = vi
+      .fn()
+      .mockResolvedValue({ file: { id: 'f1', status: 'verifying' } })
+    return { client: { files: { upload, get } } as never, upload, get }
+  }
+
+  beforeEach(() => {
+    seq = 0
+    vi.useFakeTimers()
+  })
+
+  it('shows verifying until the file is ready, and refreshes the entity only then', async () => {
+    const onSettled = vi.fn()
+    const get = vi
+      .fn()
+      .mockResolvedValueOnce({ status: 'verifying' })
+      .mockResolvedValueOnce({ status: 'ready' })
+    const { client } = verifyingClient(get)
+    const queue = new UploadQueue(client, { onSettled })
+
+    queue.enqueue(task())
+    await vi.advanceTimersByTimeAsync(0)
+    expect(queue.getTasks()[0].status).toBe('verifying')
+    expect(queue.getTasks()[0].progress).toBe(100)
+    expect(onSettled).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(get).toHaveBeenCalledWith('f1')
+    expect(queue.getTasks()[0].status).toBe('completed')
+    expect(onSettled).toHaveBeenCalledTimes(1)
+  })
+
+  it('fails with the server abort reason when the check refuses the bytes', async () => {
+    const onSettled = vi.fn()
+    const get = vi
+      .fn()
+      .mockResolvedValue({ status: 'aborted', abortReason: 'size-mismatch' })
+    const { client } = verifyingClient(get)
+    const queue = new UploadQueue(client, { onSettled })
+
+    queue.enqueue(task())
+    await vi.advanceTimersByTimeAsync(500)
+
+    const [t] = queue.getTasks()
+    expect(t.status).toBe('failed')
+    expect(t.failure).toBe('size-mismatch')
+    expect(onSettled).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps checking after a failed read', async () => {
+    const get = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce({ status: 'ready' })
+    const { client } = verifyingClient(get)
+    const queue = new UploadQueue(client)
+
+    queue.enqueue(task())
+    await vi.advanceTimersByTimeAsync(1500)
+
+    expect(queue.getTasks()[0].status).toBe('completed')
+  })
+
+  it('gives up after the deadline with check-timeout, not an abort reason', async () => {
+    const get = vi.fn().mockResolvedValue({ status: 'verifying' })
+    const { client } = verifyingClient(get)
+    const queue = new UploadQueue(client)
+
+    queue.enqueue(task())
+    await vi.advanceTimersByTimeAsync(9 * 60_000)
+    expect(queue.getTasks()[0].status).toBe('verifying')
+
+    await vi.advanceTimersByTimeAsync(2 * 60_000)
+    expect(queue.getTasks()[0].status).toBe('failed')
+    expect(queue.getTasks()[0].failure).toBe('check-timeout')
+  })
+
+  it('ignores cancel while the server checks a stored file', async () => {
+    const get = vi.fn().mockResolvedValue({ status: 'verifying' })
+    const { client } = verifyingClient(get)
+    const queue = new UploadQueue(client)
+
+    queue.enqueue(task({ id: 'checking' }))
+    await vi.advanceTimersByTimeAsync(0)
+    queue.cancel('checking')
+
+    expect(queue.getTasks()[0].status).toBe('verifying')
+  })
+
+  it('clears the failure when a refused upload is retried', async () => {
+    const get = vi
+      .fn()
+      .mockResolvedValueOnce({
+        status: 'aborted',
+        abortReason: 'missing-object',
+      })
+      .mockResolvedValueOnce({ status: 'ready' })
+    const { client } = verifyingClient(get)
+    const queue = new UploadQueue(client)
+
+    queue.enqueue(task({ id: 'again' }))
+    await vi.advanceTimersByTimeAsync(500)
+    expect(queue.getTasks()[0].failure).toBe('missing-object')
+
+    queue.retry('again')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(queue.getTasks()[0].failure).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(queue.getTasks()[0].status).toBe('completed')
+  })
+})

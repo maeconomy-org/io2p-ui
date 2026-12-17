@@ -23,7 +23,14 @@ import { useOptionalUploadQueue } from '@/contexts/upload-queue-context'
 import { Button, Card, Progress } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { formatBytes, truncateText } from '@/lib/utils'
-import type { UploadTask } from '@/lib/upload-queue'
+import type { UploadFailure, UploadTask } from '@/lib/upload-queue'
+
+const FAILURE_KEYS: Record<UploadFailure, string> = {
+  'hash-mismatch': 'uploads.centerFailureHashMismatch',
+  'size-mismatch': 'uploads.centerFailureSizeMismatch',
+  'missing-object': 'uploads.centerFailureMissingObject',
+  'check-timeout': 'uploads.centerFailureCheckTimeout',
+}
 
 function mimeIcon(mimeType?: string): LucideIcon {
   if (!mimeType) return FileIcon
@@ -97,7 +104,8 @@ export function UploadCenter() {
 
   const done = summary.completed + summary.failed
   const progress = summary.total > 0 ? (done / summary.total) * 100 : 0
-  const isProcessing = summary.uploading > 0 || summary.pending > 0
+  const isSending = summary.uploading > 0 || summary.pending > 0
+  const isProcessing = isSending || summary.verifying > 0
 
   return (
     <>
@@ -135,16 +143,18 @@ export function UploadCenter() {
                 <Upload className="h-4 w-4 text-green-600 shrink-0" />
               )}
               <span className="text-sm font-medium truncate">
-                {isProcessing
+                {isSending
                   ? t('uploads.centerInProgress', {
                       done,
                       total: summary.total,
                     })
-                  : summary.failed > 0
-                    ? t('uploads.centerFailed', {
-                        count: summary.failed,
-                      })
-                    : t('uploads.centerIdle')}
+                  : isProcessing
+                    ? t('uploads.centerChecking', { count: summary.verifying })
+                    : summary.failed > 0
+                      ? t('uploads.centerFailed', {
+                          count: summary.failed,
+                        })
+                      : t('uploads.centerIdle')}
               </span>
             </div>
             <div className="flex items-center gap-1 shrink-0">
@@ -226,6 +236,7 @@ function UploadTaskRow({
   const name = task.fileName || task.id
   const isCancelled = task.status === 'failed' && task.error === 'Cancelled'
   const sizeLabel = formatBytes(task.size)
+  const errorText = task.failure ? t(FAILURE_KEYS[task.failure]) : task.error
 
   return (
     <li
@@ -270,12 +281,16 @@ function UploadTaskRow({
         {task.status === 'uploading' && (
           <Progress value={task.progress} className="h-0.5 mt-1" />
         )}
-        {task.status === 'failed' && !isCancelled && task.error && (
+        {task.status === 'failed' && !isCancelled && errorText && (
           <p
-            className="mt-0.5 truncate text-red-600 dark:text-red-400"
-            title={task.error}
+            className={cn(
+              'mt-0.5 text-red-600 dark:text-red-400',
+              !task.failure && 'truncate'
+            )}
+            title={errorText}
+            data-testid={`upload-task-error-${task.id}`}
           >
-            {truncateText(task.error, 60)}
+            {task.failure ? errorText : truncateText(errorText, 60)}
           </p>
         )}
       </div>
@@ -293,7 +308,7 @@ function UploadTaskRow({
           <X className="h-3 w-3" />
         </Button>
       )}
-      {task.status === 'failed' && (
+      {task.status === 'failed' && task.failure !== 'check-timeout' && (
         <Button
           type="button"
           variant="ghost"
@@ -337,6 +352,12 @@ function StatusBadge({ task }: { task: UploadTask }) {
       )
     case 'cancelling':
       return <span>{t('uploads.centerCancelling')}</span>
+    case 'verifying':
+      return (
+        <span className="text-blue-600 dark:text-blue-400">
+          {t('uploads.centerStatusVerifying')}
+        </span>
+      )
     case 'completed':
       return (
         <span className="text-green-600 dark:text-green-400">
@@ -371,6 +392,7 @@ function StatusIcon({ status }: { status: UploadTask['status'] }) {
         />
       )
     case 'uploading':
+    case 'verifying':
       return <Loader2 className="h-3 w-3 animate-spin text-blue-600 shrink-0" />
 
     default:

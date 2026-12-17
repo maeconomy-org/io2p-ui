@@ -1,6 +1,6 @@
 'use client'
 
-import type { FileTarget, Io2pClient, UploadInput } from 'io2p-client'
+import type { FileDTO, FileTarget, Io2pClient, UploadInput } from 'io2p-client'
 
 import { logger } from './observability/logger'
 
@@ -27,7 +27,14 @@ import { logger } from './observability/logger'
  */
 
 export type UploadTaskStatus =
-  'pending' | 'uploading' | 'cancelling' | 'completed' | 'failed'
+  'pending' | 'uploading' | 'cancelling' | 'verifying' | 'completed' | 'failed'
+
+/**
+ * Why the server refused the bytes, or `check-timeout` when the check did not end while we watched.
+ * A timed-out file can still turn ready later, so it must not be uploaded again.
+ */
+export type UploadFailure =
+  NonNullable<FileDTO['abortReason']> | 'check-timeout'
 
 export interface UploadTask {
   id: string
@@ -41,6 +48,7 @@ export interface UploadTask {
   progress: number
   retries: number
   error?: string
+  failure?: UploadFailure
   abortController?: AbortController
 }
 
@@ -51,6 +59,8 @@ export interface UploadQueueOptions {
 
 /** Force a stuck `cancelling` task to `failed` after this long. */
 const CANCELLING_WATCHDOG_MS = 10_000
+const CHECK_POLL_MS = [500, 1000, 2000, 3000, 5000]
+const CHECK_TIMEOUT_MS = 10 * 60_000
 const CANCELLED = 'Cancelled'
 
 export class UploadQueue {
@@ -111,7 +121,8 @@ export class UploadQueue {
 
   cancel(id: string): void {
     const task = this.find(id)
-    if (!task || this.isTerminal(task)) return
+    // A verifying file is already stored; the server refuses to abort it.
+    if (!task || this.isTerminal(task) || task.status === 'verifying') return
 
     task.abortController?.abort()
 
@@ -146,6 +157,7 @@ export class UploadQueue {
     task.status = 'pending'
     task.progress = 0
     task.error = undefined
+    task.failure = undefined
     task.retries += 1
     task.abortController = new AbortController()
     this.queued.push(task)
@@ -182,10 +194,11 @@ export class UploadQueue {
     this.listeners.forEach((l) => l())
   }
 
-  private fail(task: UploadTask, message: string) {
+  private fail(task: UploadTask, message: string, failure?: UploadFailure) {
     this.clearWatchdog(task.id)
     task.status = 'failed'
     task.error = message
+    task.failure = failure
     task.abortController = undefined
     this.notify()
     this.onSettled(task)
@@ -236,27 +249,66 @@ export class UploadQueue {
     task.progress = 0
     this.notify()
 
+    let fileId: string | undefined
     try {
-      await this.client.files.upload(task.file, task.target, {
+      const { file } = await this.client.files.upload(task.file, task.target, {
         signal,
         onProgress: ({ loaded, total }) => {
           task.progress = total > 0 ? Math.round((loaded / total) * 100) : 0
           this.notify()
         },
       })
-      this.clearWatchdog(task.id)
-      task.progress = 100
-      task.status = 'completed'
-      task.abortController = undefined
-      this.notify()
-      this.onSettled(task)
+      if (file.status === 'verifying') fileId = file.id
     } catch (error) {
       if (isAbortError(error) || signal?.aborted) {
         return this.fail(task, CANCELLED)
       }
       throw error
     }
+
+    this.clearWatchdog(task.id)
+    task.progress = 100
+    task.abortController = undefined
+    if (fileId) {
+      task.status = 'verifying'
+      this.notify()
+      const checked = await this.waitForCheck(fileId)
+      if (checked.status === 'aborted') {
+        const reason = checked.abortReason
+        return this.fail(task, reason ?? 'aborted', reason)
+      }
+      if (checked.status !== 'ready') {
+        return this.fail(task, 'check-timeout', 'check-timeout')
+      }
+    }
+    task.status = 'completed'
+    this.notify()
+    this.onSettled(task)
   }
+
+  /**
+   * The file attaches only after the server hashes its bytes, so the entity changes then, not at
+   * `complete`. A failed read is retried until the deadline: one blip must not fail a stored file.
+   */
+  private async waitForCheck(
+    id: string
+  ): Promise<Pick<FileDTO, 'status' | 'abortReason'>> {
+    const deadline = Date.now() + CHECK_TIMEOUT_MS
+    for (let attempt = 0; Date.now() < deadline; attempt++) {
+      await delay(CHECK_POLL_MS[Math.min(attempt, CHECK_POLL_MS.length - 1)])
+      try {
+        const file = await this.client.files.get(id)
+        if (file.status !== 'verifying') return file
+      } catch (error) {
+        logger.debug('Upload check read failed', { fileId: id, err: error })
+      }
+    }
+    return { status: 'verifying' }
+  }
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 function isAbortError(error: unknown): boolean {
