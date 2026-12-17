@@ -25,6 +25,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui'
 
+import { DownloadPanel } from './download-panel'
 import type { IntegrityCheck } from './verify-integrity'
 
 const STATUS_LOOK: Record<
@@ -89,7 +90,14 @@ export function IntegrityBadge({ kind, id, integrity }: IntegrityBadgeProps) {
           </p>
         )}
         {integrity.status === 'checkpointed' && (
-          <VerifyPanel kind={kind} id={id} />
+          <>
+            <VerifyPanel kind={kind} id={id} />
+            <DownloadPanel
+              kind={kind}
+              id={id}
+              version={integrity.proven?.version}
+            />
+          </>
         )}
       </PopoverContent>
     </Popover>

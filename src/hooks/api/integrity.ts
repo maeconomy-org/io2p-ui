@@ -4,6 +4,11 @@ import { useMutation } from '@tanstack/react-query'
 
 import { localPinStore } from '@/components/integrity/checkpoint-pin'
 import {
+  proofFile,
+  saveJsonFile,
+  type ProofDownload,
+} from '@/components/integrity/download-proof'
+import {
   checkIntegrity,
   type IntegrityCheck,
 } from '@/components/integrity/verify-integrity'
@@ -35,6 +40,29 @@ export function useVerifyIntegrity(kind: IntegrityEntityKind, id: string) {
         fetchCheckpointProof: (n, m) =>
           client.checkpoints.proof(n, { checkpoint: m }),
       })
+    },
+  })
+}
+
+export type ProofRequest =
+  { kind: 'state' } | { kind: 'event'; version: number }
+
+/** "Download proof": saves the proof as the node served it, for an outside verifier. */
+export function useDownloadProof(kind: IntegrityEntityKind, id: string) {
+  const client = useIomClient()
+  return useMutation<string, Error, ProofRequest>({
+    mutationFn: async (request) => {
+      const entities = kind === 'object' ? client.objects : client.processes
+      const download: ProofDownload =
+        request.kind === 'state'
+          ? { kind: 'state', proof: await entities.proof(id) }
+          : {
+              kind: 'event',
+              proof: await entities.versionProof(id, request.version),
+            }
+      const file = proofFile(id, download)
+      saveJsonFile(file.name, file.text)
+      return file.name
     },
   })
 }

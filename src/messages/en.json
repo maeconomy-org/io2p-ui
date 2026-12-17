@@ -1985,6 +1985,13 @@
       "notCheckpointed": "This version changed since you opened it. Reopen it and try again.",
       "failed": "Verification failed ({reason}). Do not trust this data.",
       "error": "Could not load the proof. Try again."
+    },
+    "download": {
+      "state": "Download proof",
+      "event": "Event proof v{version}",
+      "note": "For an outside verifier. The file holds this entity's data, and the event proof also holds the ids of the people who made the change. Share it only with someone allowed to see them.",
+      "notCheckpointed": "This version changed since you opened it. Reopen it and try again.",
+      "error": "Could not download the proof. Try again."
     }
   }
 }
