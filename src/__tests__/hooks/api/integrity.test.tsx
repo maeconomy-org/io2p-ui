@@ -6,8 +6,8 @@ import type { ReactNode } from 'react'
 const CP = { n: 4, treeSize: 50, logRoot: 'aa', stateRoot: 'bb' }
 
 const client = {
-  objects: { proof: vi.fn() },
-  processes: { proof: vi.fn() },
+  objects: { proof: vi.fn(), versionProof: vi.fn() },
+  processes: { proof: vi.fn(), versionProof: vi.fn() },
   checkpoints: { consistency: vi.fn(), proof: vi.fn() },
 }
 const config = {
@@ -25,7 +25,14 @@ vi.mock('io2p-client/verify', () => ({
   sameCheckpoint: vi.fn(),
 }))
 
-import { useVerifyIntegrity } from '@/hooks/api/integrity'
+const saveJsonFile = vi.fn()
+vi.mock('@/components/integrity/download-proof', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  saveJsonFile: (...args: unknown[]) => saveJsonFile(...args),
+}))
+
+import { ProofNotCheckpointed } from '@/components/integrity/download-proof'
+import { useDownloadProof, useVerifyIntegrity } from '@/hooks/api/integrity'
 
 function wrapper({ children }: { children: ReactNode }) {
   const queryClient = new QueryClient({
@@ -104,5 +111,54 @@ describe('useVerifyIntegrity', () => {
     const result = await runVerify('object')
     expect(result.current.isError).toBe(true)
     expect(localStorage.length).toBe(0)
+  })
+})
+
+describe('useDownloadProof', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  async function runDownload(
+    kind: 'object' | 'process',
+    request: Parameters<ReturnType<typeof useDownloadProof>['mutate']>[0]
+  ) {
+    const { result } = renderHook(() => useDownloadProof(kind, 'id-1'), {
+      wrapper,
+    })
+    act(() => result.current.mutate(request))
+    await waitFor(() => expect(result.current.isIdle).toBe(false))
+    await waitFor(() => expect(result.current.isPending).toBe(false))
+    return result
+  }
+
+  it('saves the state proof of an object as the node served it', async () => {
+    const proof = { status: 'checkpointed', checkpoint: CP, view: { a: 1 } }
+    client.objects.proof.mockResolvedValue(proof)
+    const result = await runDownload('object', { kind: 'state' })
+    expect(client.objects.proof).toHaveBeenCalledWith('id-1')
+    expect(result.current.data).toBe('io2p-proof-id-1-cp4.json')
+    const [name, text] = saveJsonFile.mock.calls[0] as [string, string]
+    expect(name).toBe('io2p-proof-id-1-cp4.json')
+    expect(JSON.parse(text)).toEqual(proof)
+  })
+
+  it('saves the event proof of the asked version of a process', async () => {
+    client.processes.versionProof.mockResolvedValue({
+      status: 'checkpointed',
+      checkpoint: CP,
+      event: { version: 3 },
+    })
+    await runDownload('process', { kind: 'event', version: 3 })
+    expect(client.processes.versionProof).toHaveBeenCalledWith('id-1', 3)
+    expect(client.objects.versionProof).not.toHaveBeenCalled()
+    expect(saveJsonFile.mock.calls[0]?.[0]).toBe(
+      'io2p-event-proof-id-1-v3-cp4.json'
+    )
+  })
+
+  it('saves nothing when the version is no longer checkpointed', async () => {
+    client.objects.proof.mockResolvedValue({ status: 'sealed' })
+    const result = await runDownload('object', { kind: 'state' })
+    expect(result.current.error).toBeInstanceOf(ProofNotCheckpointed)
+    expect(saveJsonFile).not.toHaveBeenCalled()
   })
 })

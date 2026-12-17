@@ -1985,6 +1985,13 @@
       "notCheckpointed": "Deze versie is gewijzigd sinds u ze opende. Open ze opnieuw en probeer het nog eens.",
       "failed": "Verificatie mislukt ({reason}). Vertrouw deze gegevens niet.",
       "error": "Het bewijs kon niet worden geladen. Probeer het opnieuw."
+    },
+    "download": {
+      "state": "Bewijs downloaden",
+      "event": "Gebeurtenisbewijs v{version}",
+      "note": "Voor een externe verificateur. Het bestand bevat de gegevens van deze entiteit, en het gebeurtenisbewijs ook de id's van de mensen die de wijziging maakten. Deel het alleen met iemand die die mag zien.",
+      "notCheckpointed": "Deze versie is gewijzigd sinds u ze opende. Open ze opnieuw en probeer het nog eens.",
+      "error": "Het bewijs kon niet worden gedownload. Probeer het opnieuw."
     }
   }
 }

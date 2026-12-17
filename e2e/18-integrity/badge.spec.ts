@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '../fixtures/app'
@@ -41,6 +43,21 @@ async function expectVerifyOnlyWhenCheckpointed(page: Page) {
   await expect(page.getByTestId('integrity-verify')).toHaveCount(
     checkpointed ? 1 : 0
   )
+  await expect(page.getByTestId('integrity-download-state')).toHaveCount(
+    checkpointed ? 1 : 0
+  )
+}
+
+async function savedJson(page: Page, testId: string) {
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTestId(testId).click(),
+  ])
+  const path = await file.path()
+  return {
+    name: file.suggestedFilename(),
+    body: JSON.parse(await readFile(path, 'utf8')),
+  }
 }
 
 /** A plain loop, not `toPass`: what is waited on is the worker, and the retry hides the reason. */
@@ -122,5 +139,25 @@ test.describe('18 - integrity badge', () => {
     await expect(page.getByTestId('integrity-result')).toHaveText(
       /^Verification failed \(untrusted-checkpoint\)/
     )
+  })
+  test('IB4: Download saves the state proof and the event proof as the node served them', async ({
+    page,
+  }) => {
+    test.setTimeout(CHECKPOINT_WAIT_MS + 120_000)
+    await waitForCheckpointed(page)
+    await page.getByTestId('integrity-badge').click()
+
+    const state = await savedJson(page, 'integrity-download-state')
+    expect(state.name).toMatch(/^io2p-proof-[\w-]+-cp\d+\.json$/)
+    expect(state.body.status).toBe('checkpointed')
+    expect(state.name).toContain(`-cp${state.body.checkpoint.n}.json`)
+    expect(state.body).toHaveProperty('stateProof')
+    expect(state.body).not.toHaveProperty('proof')
+
+    const event = await savedJson(page, 'integrity-download-event')
+    expect(event.name).toMatch(/^io2p-event-proof-[\w-]+-v\d+-cp\d+\.json$/)
+    expect(event.body.status).toBe('checkpointed')
+    expect(event.name).toContain(`-v${event.body.event.version}-`)
+    expect(event.body).toHaveProperty('proof')
   })
 })
