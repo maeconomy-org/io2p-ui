@@ -135,6 +135,11 @@ function TryOutBody({
       })}
 
       <div role="status" aria-live="polite" className="space-y-1 text-sm">
+        <span className="sr-only">
+          {warningNotes.map((note) => (
+            <span key={note.key}>{note.text}. </span>
+          ))}
+        </span>
         {body === undefined ? (
           <p className="text-xs text-muted-foreground">
             {t('formulas.tryOut.needNumbers')}
@@ -153,8 +158,8 @@ function TryOutBody({
             </span>
           </p>
         )}
-        <FormulaNotes notes={warningNotes} />
       </div>
+      <FormulaNotes notes={warningNotes} />
     </div>
   )
 }

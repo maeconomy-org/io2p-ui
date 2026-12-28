@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 
 const preview = vi.hoisted(() => ({
   data: undefined as unknown,
@@ -145,6 +145,28 @@ describe('FormulaTryOut', () => {
 
     expect(
       screen.getByTestId('formula-warning-declare-unit')
+    ).toBeInTheDocument()
+  })
+
+  it('keeps the "Why?" button out of the live region and reads the line there as text', async () => {
+    preview.data = {
+      num: 1000,
+      data: '1000 t',
+      warnings: [
+        { code: 'hand-conversion', literal: 1000, unit: 't', detail: 'x' },
+      ],
+    }
+    render(<FormulaTryOut expression="a * 1000" unit="t" />)
+    await settle()
+
+    const region = screen.getByRole('status')
+    expect(within(region).queryByRole('button')).toBeNull()
+    const line = screen.getByTestId('formula-warning-hand-conversion')
+    expect(region).toHaveTextContent(
+      line.querySelector('[id]')?.textContent ?? 'missing'
+    )
+    expect(
+      within(line).getByRole('button', { name: /why/i })
     ).toBeInTheDocument()
   })
 
