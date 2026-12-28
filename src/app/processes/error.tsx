@@ -45,7 +45,7 @@ export default function Error({ error, reset }: ErrorBoundaryProps) {
             <h3 className="font-semibold text-destructive text-sm mb-1">
               {t('errors.boundary.devDetails')}
             </h3>
-            <p className="text-sm text-destructive/80 font-mono break-all">
+            <p className="text-sm text-destructive font-mono break-all">
               {error.message}
             </p>
             {error.digest && (

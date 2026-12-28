@@ -16,6 +16,23 @@ const walk = (dir: string): string[] =>
 const SOLID = /(?<![\w/-])(?:[a-z-]+:)*bg-destructive(?![\w/-])/
 const WHITE = /(?<![\w/-])(?:[a-z-]+:)*text-white(?![\w-])/
 
+// `text-destructive/80` on the 10% tint reads at about 4.0:1, under the 4.5:1 minimum for small text.
+const FADED_TEXT = /(?<![\w/-])(?:[a-z-]+:)*text-destructive\/\d+/
+
+describe('destructive text', () => {
+  it('is never faded with an opacity', () => {
+    const offenders = walk(join(process.cwd(), 'src')).flatMap((file) =>
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .map((line, index) => ({ file, line, number: index + 1 }))
+        .filter(({ line }) => FADED_TEXT.test(line))
+        .map(({ file, number }) => `${file}:${number}`)
+    )
+
+    expect(offenders).toEqual([])
+  })
+})
+
 describe('a solid destructive background', () => {
   it('never carries a fixed white label', () => {
     const offenders = walk(join(process.cwd(), 'src')).flatMap((file) =>
