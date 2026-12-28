@@ -82,6 +82,7 @@ describe('useVerifyIntegrity', () => {
       checkpoint: 4,
       stateProven: false,
       remembered: true,
+      trustedAgain: false,
     })
     expect(client.objects.proof).toHaveBeenCalledWith('id-1')
     expect(client.processes.proof).not.toHaveBeenCalled()

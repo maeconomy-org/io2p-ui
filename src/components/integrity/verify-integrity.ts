@@ -23,6 +23,8 @@ export type IntegrityCheck =
       checkpoint: number
       /** False when the browser cannot store the checkpoint, so a later check has less to go on. */
       remembered: boolean
+      /** The user made the browser forget an older history for this check. */
+      trustedAgain?: boolean
     } & Pick<
       TrustedCheckpoint,
       'since' | 'confirmed' | 'stateProven' | 'stillWaits'
@@ -93,5 +95,6 @@ async function checkOnce(deps: IntegrityCheckDeps): Promise<IntegrityCheck> {
     stateProven,
     stillWaits,
     remembered,
+    trustedAgain: deps.trustAgain,
   }
 }

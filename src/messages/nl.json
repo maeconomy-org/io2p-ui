@@ -1981,12 +1981,13 @@
     "recorded": "Versie {version} is vastgelegd in controlepunt {checkpoint}.",
     "verify": "Verifiëren",
     "result": {
-      "mismatch": "Deze gegevens komen niet overeen met het logboek. Vertrouw ze niet.",
+      "mismatch": "De vastleggingen van deze node kloppen niet met elkaar, dus deze gegevens zijn niet te bewijzen. Vertrouw ze niet.",
       "busy": "Er wordt een controlepunt geschreven. Probeer het over een paar seconden opnieuw.",
       "verified": "Geverifieerd. De gegevens van versie {version} komen overeen met controlepunt {checkpoint}.",
       "verifiedNotDraft": "De opgeslagen versie {version} komt overeen met controlepunt {checkpoint}. Uw niet-opgeslagen wijzigingen op deze pagina zijn niet gecontroleerd.",
       "verifiedNotSave": "Versie {version} komt overeen met controlepunt {checkpoint}. Wat u het laatst hebt opgeslagen, is nog niet op deze pagina geladen en is niet gecontroleerd.",
       "firstCheck": "Dit is de eerste controle van deze node in deze browser. De browser onthoudt dit controlepunt nu.",
+      "trustedAgain": "Deze browser is vergeten wat hij van deze node onthield. Hij onthoudt nu dit controlepunt.",
       "sameCheckpoint": "Deze browser onthoudt hetzelfde controlepunt.",
       "extends": "Het logboek bevat nog alles uit controlepunt {since}, dat deze browser onthoudt.",
       "confirmed": "Uw eerdere controle bij controlepunt {confirmed} is nu bevestigd.",
@@ -2051,7 +2052,7 @@
       "note": "Voor een externe verificateur. Het bestand bevat de gegevens van deze entiteit, en het gebeurtenisbewijs ook de id's van de mensen die de wijziging maakten. Een gebeurtenisbewijs blijft de gegevens van zijn versie tonen, ook nadat een latere wijziging die gegevens heeft vervangen. Deel het alleen met iemand die dit mag zien. De bestandsnaam toont met welke node u moet vergelijken.",
       "notCheckpointed": "Deze versie is gewijzigd sinds u ze opende. Open ze opnieuw en probeer het nog eens.",
       "replaced": "Een nieuwere versie heeft deze vervangen. Alleen wie deze gegevens mag bewerken, kan het bewijs van een oudere versie downloaden.",
-      "mismatch": "Deze gegevens komen niet overeen met het logboek. Vertrouw ze niet. Er is geen bewijs om te downloaden.",
+      "mismatch": "De vastleggingen van deze node kloppen niet met elkaar, dus deze gegevens zijn niet te bewijzen. Vertrouw ze niet. Er is geen bewijs om te downloaden.",
       "busy": "Er wordt een controlepunt geschreven. Probeer het over een paar seconden opnieuw.",
       "error": "Het bewijs kon niet worden gedownload. Probeer het opnieuw."
     }

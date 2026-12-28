@@ -362,6 +362,7 @@ describe('checkIntegrity: what this browser remembers', () => {
       outcome: 'verified',
       checkpoint: 3,
       since: undefined,
+      trustedAgain: true,
     })
     expect(pin.write).toHaveBeenCalledWith(waiting(cp(3)), { replace: true })
     expect(value()).toEqual(waiting(cp(3)))

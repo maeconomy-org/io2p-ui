@@ -168,6 +168,13 @@ describe('IntegrityBadge after a check', () => {
         ['The browser now remembers this checkpoint.'],
       ],
       [
+        'a new start after the history changed',
+        { ...VERIFIED, trustedAgain: true },
+        [
+          'This browser forgot what it remembered of this node. It now remembers this checkpoint.',
+        ],
+      ],
+      [
         'the same checkpoint again',
         { ...VERIFIED, since: 5 },
         ['This browser remembers the same checkpoint.'],
@@ -234,7 +241,7 @@ describe('IntegrityBadge after a check', () => {
     verify.error = MISMATCH
     open(CHECKPOINTED)
     expect(screen.getByTestId('integrity-result')).toHaveTextContent(
-      'This data does not match the log. Do not trust it.'
+      'The records of this node do not agree, so this data cannot be proven. Do not trust it.'
     )
     expect(badgeText()).toBe('Check failed')
   })
@@ -454,7 +461,7 @@ describe('IntegrityBadge downloads', () => {
   it.each([
     [new ProofNotCheckpointed(), /changed since you opened it/],
     [new ForbiddenError(problem(403)), /Only people who can edit this data/],
-    [MISMATCH, /does not match the log/],
+    [MISMATCH, /The records of this node do not agree.* no proof to download/],
     [BUSY, /A checkpoint is being written/],
     [new ApiError(problem(500)), /Could not download the proof/],
   ])('explains a failed download: %s', (error, text) => {

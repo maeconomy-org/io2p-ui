@@ -112,6 +112,7 @@ function verifiedLines(
     stateProven,
     stillWaits,
     remembered,
+    trustedAgain,
   }: Extract<IntegrityCheck, { outcome: 'verified' }>,
   page: PageState
 ): ResultLine[] {
@@ -120,7 +121,11 @@ function verifiedLines(
   ]
   if (!remembered) lines.push({ key: 'result.notRemembered' })
   if (since === undefined) {
-    if (remembered) lines.push({ key: 'result.firstCheck' })
+    if (remembered) {
+      lines.push({
+        key: trustedAgain ? 'result.trustedAgain' : 'result.firstCheck',
+      })
+    }
   } else if (since === checkpoint) lines.push({ key: 'result.sameCheckpoint' })
   else lines.push({ key: 'result.extends', values: { since } })
   if (confirmed !== undefined) {
