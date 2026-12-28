@@ -6,7 +6,6 @@ import { toast } from 'sonner'
 import type { ObjectDTO } from 'io2p-client'
 
 import { useObjects } from '@/hooks/api/entities'
-import { useOptionalUploadQueue } from '@/contexts/upload-queue-context'
 import { useIomClient } from '@/lib/io2p'
 import {
   iomStatus,
@@ -18,7 +17,6 @@ import {
   type EntityDraft,
   dtoToDraft,
   findEmptyPropertyKey,
-  hasPendingUploads,
   buildUploadTasks,
   buildCreateObjectInput,
   buildUpdateObjectBody,
@@ -26,6 +24,7 @@ import {
 import { refuseLongDescription } from './refuse-long-description'
 import { refuseLongName } from './refuse-long-name'
 import { useLoadedForm } from './use-loaded-form'
+import { usePickedFiles } from './use-picked-files'
 
 const EMPTY_DRAFT: EntityDraft = {
   name: '',
@@ -82,8 +81,7 @@ export function useEntityForm(
     options
   const t = useTranslations()
   const client = useIomClient()
-  // Optional so the hook still renders outside the provider (tests, isolated usage).
-  const uploadQueue = useOptionalUploadQueue()
+  const pickedFiles = usePickedFiles()
 
   // A resumed draft already carries its own parents, so `defaultParentIds` must not overwrite them.
   const blankOrResumed = (): EntityDraft =>
@@ -108,20 +106,6 @@ export function useEntityForm(
   // first render, so a double click sends the same key twice.
   const [createKey, setCreateKey] = useState(() => crypto.randomUUID())
   const updateMutation = useUpdate()
-
-  /**
-   * Hand pending picks to the background queue, targeted against the committed object.
-   *
-   * Enqueued, NOT awaited: bytes can take minutes and the user shouldn't be held in a modal for
-   * them. Save means "the object is stored"; the files follow, visible in the upload center, and
-   * each one refetches the entity as it lands. That does mean Save can succeed while an upload
-   * later fails — which is why the queue surfaces per-file status and retry rather than a toast
-   * that vanishes.
-   */
-  const attachUploads = (committed: ObjectDTO, draft: EntityDraft) => {
-    const tasks = buildUploadTasks(committed, draft)
-    if (tasks.length > 0) uploadQueue?.enqueue(tasks)
-  }
 
   const submit = form.handleSubmit(async (draft) => {
     let committed: ObjectDTO
@@ -167,7 +151,7 @@ export function useEntityForm(
           })
         }
         // Uploads need the committed tree (new value/property ids) to resolve their targets.
-        committed = hasPendingUploads(draft)
+        committed = pickedFiles.hasUnsent(draft)
           ? await client.objects.get(entity.id)
           : entity
       } else {
@@ -212,7 +196,12 @@ export function useEntityForm(
       ? draft.parentIds.filter((id) => !knownParents.has(id))
       : []
 
-    attachUploads(committed, draft)
+    // Enqueued, NOT awaited: bytes can take minutes and the user shouldn't be held in a modal for
+    // them. Save means "the object is stored"; the files follow, visible in the upload center, and
+    // each one refetches the entity as it lands. That does mean Save can succeed while an upload
+    // later fails — which is why the queue surfaces per-file status and retry rather than a toast
+    // that vanishes.
+    pickedFiles.send(buildUploadTasks(committed, draft))
     markSaved()
     onSaved?.(committed.id, addedParents)
   })

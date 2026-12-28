@@ -5,14 +5,12 @@ import { toast } from 'sonner'
 import type { ProcessDTO } from 'io2p-client'
 
 import { useProcesses } from '@/hooks/api/entities'
-import { useOptionalUploadQueue } from '@/contexts/upload-queue-context'
 import { useIomClient } from '@/lib/io2p'
 import { iomStatus, saveErrorMessage } from '@/lib/io2p-errors'
 import { logger } from '@/lib/observability/logger'
 import {
   findEmptyPropertyKey,
   findEmptyFlowPropertyKey,
-  hasPendingUploads,
   uploadTasksFrom,
   EMPTY_PROCESS_DRAFT,
   processToDraft,
@@ -25,6 +23,7 @@ import {
 import { refuseLongDescription } from './refuse-long-description'
 import { refuseLongName } from './refuse-long-name'
 import { useLoadedForm } from './use-loaded-form'
+import { usePickedFiles } from './use-picked-files'
 
 export interface UseProcessFormOptions {
   /** When the process was read, so a read that brings the same data still counts as one. */
@@ -48,7 +47,7 @@ export function useProcessForm(
   const { readAt, onSaved } = options
   const t = useTranslations()
   const client = useIomClient()
-  const uploadQueue = useOptionalUploadQueue()
+  const pickedFiles = usePickedFiles()
 
   const {
     form,
@@ -137,7 +136,7 @@ export function useProcessForm(
             options: { ifMatch: process.currentVersion },
           })
         }
-        committed = hasPendingUploads(draft)
+        committed = pickedFiles.hasUnsent(draft)
           ? await client.processes.get(process.id)
           : process
       } else {
@@ -165,8 +164,9 @@ export function useProcessForm(
 
     // Flow-scoped, so a file picked inside an input attaches to THAT flow rather than to the
     // process — io2p narrows the target with `flow: {direction, flowId}`.
-    const tasks = uploadTasksFrom(resolveProcessUploadTargets(committed, draft))
-    if (tasks.length > 0) uploadQueue?.enqueue(tasks)
+    pickedFiles.send(
+      uploadTasksFrom(resolveProcessUploadTargets(committed, draft))
+    )
 
     markSaved()
     onSaved?.(committed.id)
