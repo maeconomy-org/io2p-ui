@@ -3,6 +3,8 @@ import { withSentryConfig } from '@sentry/nextjs/config'
 import createNextIntlPlugin from 'next-intl/plugin'
 import withBundleAnalyzer from '@next/bundle-analyzer'
 
+import { SECURITY_HEADERS } from './security-headers.mjs'
+
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 const analyzeBundles = withBundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
@@ -40,28 +42,7 @@ const nextConfig = {
     return [
       {
         source: '/(.*)',
-        headers: [
-          {
-            key: 'X-Content-Type-Options',
-            value: 'nosniff',
-          },
-          {
-            key: 'X-Frame-Options',
-            value: 'DENY',
-          },
-          {
-            key: 'Referrer-Policy',
-            value: 'strict-origin-when-cross-origin',
-          },
-          {
-            key: 'X-DNS-Prefetch-Control',
-            value: 'on',
-          },
-          {
-            key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=()',
-          },
-        ],
+        headers: SECURITY_HEADERS,
       },
     ]
   },
