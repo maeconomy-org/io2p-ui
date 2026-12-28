@@ -100,6 +100,70 @@ describe('GET /api/address', () => {
       expect(body.items).toHaveLength(1)
     })
 
+    it('narrows each suggestion to the fields the client reads', async () => {
+      fetchMock.mockResolvedValue(
+        ok({
+          items: [
+            {
+              id: 'here:1',
+              title: 'Stadhuisplein 1',
+              resultType: 'houseNumber',
+              language: 'nl',
+              highlights: { title: [{ start: 0, end: 3 }] },
+              address: {
+                label: 'Stadhuisplein 1, Amersfoort',
+                street: 'Stadhuisplein',
+                houseNumber: '1',
+                city: 'Amersfoort',
+                postalCode: '3811 LM',
+                countryCode: 'NLD',
+                countryName: 'Nederland',
+                state: 'Utrecht',
+                district: 'Centrum',
+                stateCode: 'UT',
+              },
+            },
+          ],
+          queryTerms: [],
+        })
+      )
+
+      const body = await (await GET(request('?q=amersfoort'))).json()
+
+      expect(body).toEqual({
+        items: [
+          {
+            id: 'here:1',
+            title: 'Stadhuisplein 1',
+            address: {
+              label: 'Stadhuisplein 1, Amersfoort',
+              street: 'Stadhuisplein',
+              houseNumber: '1',
+              city: 'Amersfoort',
+              postalCode: '3811 LM',
+              countryCode: 'NLD',
+              countryName: 'Nederland',
+              state: 'Utrecht',
+              district: 'Centrum',
+            },
+          },
+        ],
+      })
+    })
+
+    it('fails on a non-2xx instead of passing the provider error on as a success', async () => {
+      fetchMock.mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({ error: 'Unauthorized', error_description: 'key' }),
+      })
+
+      const response = await GET(request('?q=amersfoort'))
+
+      expect(response.status).toBe(500)
+      expect(JSON.stringify(await response.json())).not.toContain('key')
+    })
+
     it('short-circuits a query too short to be worth a request', async () => {
       const body = await (await GET(request('?q=a'))).json()
 
@@ -175,6 +239,30 @@ describe('GET /api/address', () => {
 
       expect((await GET(request('?id=here:1'))).status).toBe(500)
     })
+  })
+
+  describe('when HERE does not answer', () => {
+    afterEach(() => vi.unstubAllEnvs())
+
+    it.each(['?q=amersfoort', '?id=here:1'])(
+      'gives up after the configured time for %s',
+      async (query) => {
+        vi.stubEnv('ADDRESS_FETCH_TIMEOUT_MS', '30')
+        fetchMock.mockImplementation(
+          (_url: string, init?: { signal?: AbortSignal }) =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () =>
+                reject(init.signal!.reason)
+              )
+            })
+        )
+
+        const response = await GET(request(query))
+
+        expect(response.status).toBe(500)
+        expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal)
+      }
+    )
   })
 
   it('500s when the API key is missing, for either mode', async () => {

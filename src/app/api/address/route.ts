@@ -1,6 +1,7 @@
 import { logger } from '@/lib/observability/logger'
 import { tripwire } from '@/lib/http/tripwire'
 import { checkSimpleRateLimit, getClientIp } from '@/lib/http/rate-limit'
+import { addressFetchTimeoutMs } from '@/lib/http/address-config'
 import { addressLimits } from '@/lib/http/rate-limit-config'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -64,13 +65,14 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const signal = AbortSignal.timeout(addressFetchTimeoutMs())
     if (id) {
       const response = await fetch(
-        `${LOOKUP_URL}?id=${encodeURIComponent(id)}&apiKey=${apiKey}`
+        `${LOOKUP_URL}?id=${encodeURIComponent(id)}&apiKey=${apiKey}`,
+        { signal }
       )
-      // Checked here but not on the autocomplete path below: an error body would otherwise be
-      // returned as a successful lookup carrying no position, which the client cannot tell from an
-      // address HERE genuinely has no coordinates for.
+      // An error body would otherwise be returned as a successful lookup carrying no position,
+      // which the client cannot tell from an address HERE genuinely has no coordinates for.
       if (!response.ok) {
         throw new Error(`HERE lookup responded ${response.status}`)
       }
@@ -85,10 +87,15 @@ export async function GET(request: NextRequest) {
     }
 
     const response = await fetch(
-      `${AUTOCOMPLETE_URL}?q=${encodeURIComponent(query!)}&apiKey=${apiKey}`
+      `${AUTOCOMPLETE_URL}?q=${encodeURIComponent(query!)}&apiKey=${apiKey}`,
+      { signal }
     )
+    if (!response.ok) {
+      throw new Error(`HERE autocomplete responded ${response.status}`)
+    }
     const data = await response.json()
-    return NextResponse.json(data)
+    const items: HereSuggestion[] = Array.isArray(data?.items) ? data.items : []
+    return NextResponse.json({ items: items.map(narrowSuggestion) })
   } catch (error) {
     logger.error('HERE API error:', { err: error })
     return NextResponse.json(
@@ -96,6 +103,37 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     )
   }
+}
+
+interface HereSuggestion {
+  id?: string
+  title?: string
+  address?: Record<string, unknown>
+}
+
+const ADDRESS_FIELDS = [
+  'label',
+  'street',
+  'houseNumber',
+  'city',
+  'postalCode',
+  'countryCode',
+  'countryName',
+  'state',
+  'district',
+] as const
+
+/** Only what the address picker reads; the rest of HERE's answer stays on the server. */
+function narrowSuggestion(item: HereSuggestion) {
+  const address = item.address
+    ? Object.fromEntries(
+        ADDRESS_FIELDS.filter((key) => key in item.address!).map((key) => [
+          key,
+          item.address![key],
+        ])
+      )
+    : undefined
+  return { id: item.id, title: item.title, address }
 }
 
 function tooManyRequests(): NextResponse {
