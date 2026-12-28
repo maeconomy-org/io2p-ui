@@ -82,6 +82,39 @@ describe('getCoreToken caching', () => {
   })
 })
 
+describe('getCoreToken across an identity switch', () => {
+  beforeEach(() => {
+    clearCoreToken()
+    vi.restoreAllMocks()
+  })
+
+  it('does not cache the token of a mint that started before the switch', async () => {
+    const oldToken = jwt(Math.floor(Date.now() / 1000) + 900)
+    const newToken = jwt(Math.floor(Date.now() / 1000) + 901)
+    let finishOld: (value: unknown) => void = () => {}
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishOld = resolve
+          })
+      )
+      .mockResolvedValue({ ok: true, json: async () => ({ token: newToken }) })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const oldMint = getCoreToken()
+    clearCoreToken()
+    expect(await getCoreToken()).toBe(newToken)
+
+    finishOld({ ok: true, json: async () => ({ token: oldToken }) })
+    await oldMint
+
+    expect(await getCoreToken()).toBe(newToken)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('getCoreToken rejection handling', () => {
   beforeEach(() => {
     clearCoreToken()

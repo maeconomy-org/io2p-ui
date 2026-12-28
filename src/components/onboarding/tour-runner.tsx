@@ -108,24 +108,42 @@ export default function TourRunner() {
   // flag that `startTour` checks after awaiting its copy — so the tour would
   // cancel itself before it ever built a driver.
   const launchedRef = useRef<TourId | null>(null)
+  // Read after the copy loads. A cleanup flag instead made every re-run of the effect (auth settling,
+  // a route change) drop the start for good: `launchedRef` still held the id, so nothing started it
+  // again and a second request for the same tour changed no state.
+  const latestRef = useRef({ pathname, isAuthenticated, mounted: true })
+  useEffect(() => {
+    latestRef.current.pathname = pathname
+    latestRef.current.isAuthenticated = isAuthenticated
+  }, [pathname, isAuthenticated])
+  useEffect(() => {
+    const latest = latestRef.current
+    latest.mounted = true
+    return () => {
+      latest.mounted = false
+    }
+  }, [])
 
   useEffect(() => {
     if (authLoading) {
       return
     }
 
-    // Guards the await below: if the effect tears down while the tour copy is
-    // still loading, do not open a tour over a page that has moved on.
-    let cancelled = false
-
     const startTour = async (id: TourId) => {
       const tour = getTour(id)
       if (!tour) return
 
       const m = await loadTourMessages(locale)
-      if (cancelled) return
 
-      if (!isAuthenticated || isStartingRef.current) {
+      const now = latestRef.current
+      if (
+        !now.mounted ||
+        now.pathname !== tour.route ||
+        !now.isAuthenticated ||
+        isStartingRef.current
+      ) {
+        launchedRef.current = null
+        setPending(null)
         return
       }
 
@@ -245,7 +263,6 @@ export default function TourRunner() {
     window.addEventListener(TOUR_START_EVENT, handleStart)
 
     return () => {
-      cancelled = true
       window.removeEventListener(TOUR_START_EVENT, handleStart)
     }
     // `locale` and `t` omitted deliberately: both are read only inside
