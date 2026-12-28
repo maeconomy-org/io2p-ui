@@ -11,7 +11,7 @@
 
 import type { ErrorEvent } from '@sentry/nextjs'
 
-import { redactDeep, redactPresignedUrlString } from './redact'
+import { redactDeep, redactPresignedUrlString, scrubUrlText } from './redact'
 
 // Re-export so existing imports (tests, tooling) keep one name for it.
 export { redactPresignedUrlString } from './redact'
@@ -115,7 +115,9 @@ export function filterNoisyErrors(event: SentryEvent): SentryEvent | null {
 
 function scrubPresignedUrls(event: SentryEvent): SentryEvent {
   if (event.request?.url) {
-    event.request.url = redactPresignedUrlString(event.request.url)
+    event.request.url = scrubUrlText(
+      redactPresignedUrlString(event.request.url)
+    )
   }
   if (Array.isArray(event.breadcrumbs)) {
     for (const crumb of event.breadcrumbs) {
@@ -123,7 +125,9 @@ function scrubPresignedUrls(event: SentryEvent): SentryEvent {
       if (!data) continue
       for (const k of ['url', 'to', 'from']) {
         const v = data[k]
-        if (typeof v === 'string') data[k] = redactPresignedUrlString(v)
+        if (typeof v === 'string') {
+          data[k] = scrubUrlText(redactPresignedUrlString(v))
+        }
       }
     }
   }

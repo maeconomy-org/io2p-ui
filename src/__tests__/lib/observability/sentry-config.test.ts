@@ -78,6 +78,31 @@ describe('beforeSend', () => {
     expect(out!.message).not.toContain(SIG)
   })
 
+  it('removes the query string, fragment and e-mail from every breadcrumb URL', () => {
+    const event = {
+      request: { url: 'https://app.test/reset-password?token=RESETTOKEN' },
+      breadcrumbs: [
+        {
+          category: 'navigation',
+          data: {
+            from: '/reset-password?token=RESETTOKEN',
+            to: '/?email=jan@example.nl#x',
+          },
+        },
+        { category: 'fetch', data: { url: 'https://core.test/a?q=secret' } },
+      ],
+    } as unknown as Parameters<typeof beforeSend>[0]
+
+    const out = beforeSend(event)
+    const serialized = JSON.stringify(out)
+    expect(serialized).not.toContain('RESETTOKEN')
+    expect(serialized).not.toContain('jan@example.nl')
+    expect(serialized).not.toContain('secret')
+    expect(out!.breadcrumbs![0]!.data!.from).toBe('/reset-password')
+    expect(out!.breadcrumbs![0]!.data!.to).toBe('/')
+    expect(out!.request!.url).toBe('https://app.test/reset-password')
+  })
+
   it('redacts presigned URLs nested in Error.cause chains and extra', () => {
     const url = `https://bucket.s3.amazonaws.com/k?X-Amz-Signature=${SIG}`
     const event = {

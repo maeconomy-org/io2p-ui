@@ -39,6 +39,24 @@ export function redactPresignedUrlString(input: string): string {
   return out
 }
 
+const URL_WITH_QUERY = /(https?:\/\/[^\s"'<>?#]+|\/[^\s"'<>?#]*)\?[^\s"'<>]*/g
+const URL_WITH_FRAGMENT = /(https?:\/\/[^\s"'<>#]+|\/[^\s"'<>#]*)#[^\s"'<>]*/g
+const EMAIL_ADDRESS =
+  /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g
+
+/**
+ * For URLs and paths in span names, span attributes and breadcrumbs: removes the query string and
+ * fragment of every URL in the text, and any e-mail address. A query string is a credential until
+ * proven otherwise (reset tokens, API keys), and key-based redaction cannot see inside a value.
+ */
+export function scrubUrlText(input: string): string {
+  if (typeof input !== 'string' || input.length === 0) return input
+  return input
+    .replace(URL_WITH_QUERY, '$1')
+    .replace(URL_WITH_FRAGMENT, '$1')
+    .replace(EMAIL_ADDRESS, '[REDACTED_EMAIL]')
+}
+
 /**
  * Field names whose VALUES must never reach a sink, whatever the sink.
  * Matched case-insensitively against the key name alone (any depth).
