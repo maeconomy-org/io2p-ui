@@ -80,6 +80,7 @@ describe('useVerifyIntegrity', () => {
       outcome: 'verified',
       checkpoint: 4,
       stateProven: false,
+      remembered: true,
     })
     expect(client.objects.proof).toHaveBeenCalledWith('id-1')
     expect(client.processes.proof).not.toHaveBeenCalled()
@@ -118,6 +119,24 @@ describe('useVerifyIntegrity', () => {
     await act(async () => answer(proof('object')))
     await waitFor(() => expect(result.current.check).toBeDefined())
     expect(result.current.isPending).toBe(false)
+  })
+
+  it('forgets the remembered checkpoint only when asked to trust again', async () => {
+    const newer = { ...CP, n: 9 }
+    const key = 'io2p:checkpoint-pin:https://node.test'
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        log: newer,
+        state: { checkpoint: newer, proven: true },
+      })
+    )
+    const { result } = renderHook(() => useVerifyIntegrity('object', shown()), {
+      wrapper,
+    })
+    act(() => result.current.run({ trustAgain: true }))
+    await waitFor(() => expect(result.current.check).toBeDefined())
+    expect(JSON.parse(localStorage.getItem(key) ?? 'null').log).toEqual(CP)
   })
 
   it('keeps the result for the same data and drops it when the data changes', async () => {

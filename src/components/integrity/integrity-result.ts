@@ -19,6 +19,8 @@ export interface IntegrityResult {
   lines: ResultLine[]
   /** A new read of the data can settle it. */
   reload?: boolean
+  /** The two checkpoints that do not fit; the user may decide to trust the node again. */
+  history?: { remembered: number; shown: number }
 }
 
 /** Why no proof arrived. `busy` is normal for a few seconds in every checkpoint interval. */
@@ -73,12 +75,10 @@ export function checkResult(check: IntegrityCheck): IntegrityResult {
             values: { remembered: check.remembered, shown: check.shown },
           },
         ],
+        history: { remembered: check.remembered, shown: check.shown },
       }
     case 'failed':
-      return {
-        tone: 'bad',
-        lines: [{ key: 'result.failed', values: { reason: check.reason } }],
-      }
+      return { tone: 'bad', lines: [{ key: `result.failed.${check.reason}` }] }
   }
 }
 
@@ -94,12 +94,15 @@ function verifiedLines({
   since,
   confirmed,
   stateProven,
+  remembered,
 }: Extract<IntegrityCheck, { outcome: 'verified' }>): ResultLine[] {
   const lines: ResultLine[] = [
     { key: 'result.verified', values: { checkpoint } },
   ]
-  if (since === undefined) lines.push({ key: 'result.firstCheck' })
-  else if (since === checkpoint) lines.push({ key: 'result.sameCheckpoint' })
+  if (!remembered) lines.push({ key: 'result.notRemembered' })
+  if (since === undefined) {
+    if (remembered) lines.push({ key: 'result.firstCheck' })
+  } else if (since === checkpoint) lines.push({ key: 'result.sameCheckpoint' })
   else lines.push({ key: 'result.extends', values: { since } })
   if (confirmed !== undefined) {
     lines.push({ key: 'result.confirmed', values: { confirmed } })

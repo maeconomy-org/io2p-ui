@@ -44,9 +44,10 @@ function memoryPin(initial?: RememberedCheckpoints) {
   let value = initial
   const pin: PinStore = {
     read: () => value,
-    write: (next) => {
+    write: vi.fn((next) => {
       value = next
-    },
+      return true
+    }),
   }
   return { pin, value: () => value }
 }
@@ -109,6 +110,7 @@ describe('checkIntegrity: the first check', () => {
       since: undefined,
       confirmed: undefined,
       stateProven: false,
+      remembered: true,
     })
     expect(d.verify.verifyEntityProof).toHaveBeenCalledWith('obj-1', PROOF)
     expect(d.fetchConsistency).not.toHaveBeenCalled()
@@ -141,6 +143,7 @@ describe('checkIntegrity: a node with regular writes', () => {
         since: n - 1,
         confirmed: n - 1,
         stateProven: false,
+        remembered: true,
       })
       expect(value()).toEqual(waiting(cp(n)))
     }
@@ -313,6 +316,60 @@ describe('checkIntegrity: a history that does not continue', () => {
       })
     )
     expect(check).toEqual({ outcome: 'failed', reason: 'event-hash-mismatch' })
+  })
+})
+
+describe('checkIntegrity: what this browser remembers', () => {
+  it('does not alarm when another tab remembers a newer checkpoint meanwhile', async () => {
+    const { pin } = memoryPin(waiting(cp(2)))
+    const d = node(cp(5), pin)
+    d.fetchProof.mockImplementationOnce(async () => {
+      pin.write(waiting(cp(7)))
+      return PROOF
+    })
+    expect(await checkIntegrity(d)).toMatchObject({
+      outcome: 'verified',
+      since: 2,
+    })
+    expect(d.fetchProof).toHaveBeenCalledTimes(1)
+  })
+
+  it('looks a second time before it alarms on one late answer', async () => {
+    const d = node(cp(5), memoryPin(waiting(cp(5))).pin)
+    d.verify.verifyEntityProof.mockResolvedValueOnce({
+      ok: true,
+      checkpoint: cp(4),
+    })
+    expect(await checkIntegrity(d)).toMatchObject({ outcome: 'verified' })
+    expect(d.fetchProof).toHaveBeenCalledTimes(2)
+  })
+
+  it('is still verified when the browser cannot store the checkpoint', async () => {
+    const pin: PinStore = { read: () => undefined, write: () => false }
+    expect(await checkIntegrity(node(cp(5), pin))).toMatchObject({
+      outcome: 'verified',
+      remembered: false,
+    })
+  })
+
+  it('starts again from the node only when the user asks for it', async () => {
+    const { pin, value } = memoryPin(settled(cp(8)))
+    const d = { ...node(cp(3), pin), trustAgain: true }
+    expect(await checkIntegrity(d)).toMatchObject({
+      outcome: 'verified',
+      checkpoint: 3,
+      since: undefined,
+    })
+    expect(pin.write).toHaveBeenCalledWith(waiting(cp(3)), { replace: true })
+    expect(value()).toEqual(waiting(cp(3)))
+  })
+
+  it('does not forget when the proof does not load', async () => {
+    const { pin, value } = memoryPin(settled(cp(8)))
+    const d = { ...node(cp(3), pin), trustAgain: true }
+    d.fetchProof.mockRejectedValue(new Error('offline'))
+    await expect(checkIntegrity(d)).rejects.toThrow('offline')
+    expect(value()).toEqual(settled(cp(8)))
   })
 })
 

@@ -21,6 +21,8 @@ const checkpoint1 = captured.checkpoints['1']
 const checkpoint2 = captured.checkpoints['2']
 
 const PIN_KEY = 'io2p:checkpoint-pin:https://node'
+const pinStore = (url: string) =>
+  localPinStore(() => localStorage, url, 'https://ui.test')
 
 const shown = {
   id: captured.objectId,
@@ -33,7 +35,7 @@ function run(proof: EntityProofDTO, entity: ObjectDTO = shown) {
     kind: 'object',
     shown: entity,
     verify,
-    pin: localPinStore(localStorage, 'https://node'),
+    pin: pinStore('https://node'),
     fetchProof: async () => proof,
     fetchConsistency: async () => consistency,
     // No later checkpoint covers checkpoint 1 in this capture: the node answers `sealed`.
@@ -50,6 +52,7 @@ describe('checkIntegrity with real proofs', () => {
       outcome: 'verified',
       checkpoint: 2,
       stateProven: false,
+      remembered: true,
     })
     expect(await run(objectProof)).toMatchObject({
       outcome: 'verified',
@@ -64,8 +67,9 @@ describe('checkIntegrity with real proofs', () => {
       checkpoint: 2,
       since: 1,
       stateProven: false,
+      remembered: true,
     })
-    expect(localPinStore(localStorage, 'https://node').read()).toEqual({
+    expect(pinStore('https://node').read()).toEqual({
       log: checkpoint2,
       state: { checkpoint: checkpoint1, proven: false },
     })
@@ -80,7 +84,7 @@ describe('checkIntegrity with real proofs', () => {
       outcome: 'failed',
       reason: 'view-mismatch',
     })
-    expect(localPinStore(localStorage, 'https://node').read()).toBeUndefined()
+    expect(pinStore('https://node').read()).toBeUndefined()
   })
 
   it('names what the page shows but the good proof does not hold', async () => {
@@ -109,7 +113,7 @@ describe('checkIntegrity with real proofs', () => {
         shown: { id, currentVersion: 3, ...proof.view } as
           ObjectDTO | ProcessDTO,
         verify,
-        pin: localPinStore(localStorage, `https://${id}`),
+        pin: pinStore(`https://${id}`),
         fetchProof: async () => proof as unknown as EntityProofDTO,
         fetchConsistency: async () => consistency,
         fetchCheckpointProof: async () =>

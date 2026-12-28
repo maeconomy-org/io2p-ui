@@ -1997,8 +1997,26 @@
       "olderVersion": "This page shows version {shown}, but the proof is for the older version {proven}. The version on this page is not proven.",
       "dataDiffers": "The data on this page is not the data in the proof. Do not trust it. Different: {areas}.",
       "finishEditing": "Save or cancel your changes first. Then you can load the data again.",
-      "failed": "Verification failed ({reason}). Do not trust this data.",
+      "notRemembered": "But this browser cannot remember the checkpoint, because its storage is full or blocked. A later check cannot see a change in the history of the node.",
+      "failed": {
+        "not-checkpointed": "The node gave no proof for this data. It is not verified.",
+        "malformed": "The proof from the node is not complete, or it has a wrong form. This data is not verified.",
+        "wrong-entity": "The node sent the proof of something else. This data is not verified.",
+        "wrong-version": "The node sent the proof of another version. This data is not verified.",
+        "view-mismatch": "The data in the proof is not the data that was recorded. Do not trust it.",
+        "record-mismatch": "The record in the proof is not the record in the checkpoint. Do not trust this data.",
+        "event-hash-mismatch": "A log entry in the proof was changed. Do not trust this data.",
+        "proof-mismatch": "The proof does not lead to the checkpoint. Do not trust this data.",
+        "untrusted-checkpoint": "The node gave two different answers about one checkpoint. Do not trust this data.",
+        "not-a-checkpoint": "The node sent a wrong log entry in place of a checkpoint. Do not trust this data."
+      },
       "error": "Could not load the proof. Try again."
+    },
+    "trustAgain": {
+      "ask": "Trust this node again",
+      "warning": "Do this only when you know why the history changed, for example after a restore from a backup. If you do not know, ask the person who runs the node. This browser remembers checkpoint {remembered}, and the node now shows checkpoint {shown}. The browser will forget checkpoint {remembered} and will start again from what the node shows now.",
+      "cancel": "Cancel",
+      "confirm": "Forget it and trust the node"
     },
     "reload": "Load the data again",
     "area": {

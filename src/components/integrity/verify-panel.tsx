@@ -21,6 +21,7 @@ import type {
   ResultTone,
 } from './integrity-result'
 import { NotChecked } from './not-checked'
+import { TrustAgain } from './trust-again'
 
 const TONE: Record<ResultTone, { icon: LucideIcon; className: string }> = {
   good: {
@@ -37,6 +38,7 @@ interface VerifyPanelProps {
   isPending: boolean
   onVerify: () => void
   onReload: () => Promise<unknown>
+  onTrustAgain: () => void
   /** The form holds a draft: a reload would replace it, and the check does not cover it. */
   editing?: boolean
 }
@@ -46,6 +48,7 @@ export function VerifyPanel({
   isPending,
   onVerify,
   onReload,
+  onTrustAgain,
   editing = false,
 }: VerifyPanelProps) {
   const t = useTranslations('integrity')
@@ -119,6 +122,9 @@ export function VerifyPanel({
           />
           {t('reload')}
         </Button>
+      )}
+      {result?.history && (
+        <TrustAgain {...result.history} onTrustAgain={onTrustAgain} />
       )}
       <NotChecked editing={editing} />
     </div>

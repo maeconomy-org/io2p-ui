@@ -1997,8 +1997,26 @@
       "olderVersion": "Deze pagina toont versie {shown}, maar het bewijs is voor de oudere versie {proven}. De versie op deze pagina is niet bewezen.",
       "dataDiffers": "De gegevens op deze pagina zijn niet de gegevens in het bewijs. Vertrouw ze niet. Verschillend: {areas}.",
       "finishEditing": "Bewaar of annuleer eerst uw wijzigingen. Daarna kunt u de gegevens opnieuw laden.",
-      "failed": "Verificatie mislukt ({reason}). Vertrouw deze gegevens niet.",
+      "notRemembered": "Maar deze browser kan het controlepunt niet onthouden, omdat de opslag vol of geblokkeerd is. Een latere controle kan een verandering in de geschiedenis van de node niet zien.",
+      "failed": {
+        "not-checkpointed": "De node gaf geen bewijs voor deze gegevens. Ze zijn niet geverifieerd.",
+        "malformed": "Het bewijs van de node is niet volledig of heeft een verkeerde vorm. Deze gegevens zijn niet geverifieerd.",
+        "wrong-entity": "De node stuurde het bewijs van iets anders. Deze gegevens zijn niet geverifieerd.",
+        "wrong-version": "De node stuurde het bewijs van een andere versie. Deze gegevens zijn niet geverifieerd.",
+        "view-mismatch": "De gegevens in het bewijs zijn niet de gegevens die zijn vastgelegd. Vertrouw ze niet.",
+        "record-mismatch": "De vastlegging in het bewijs is niet die in het controlepunt. Vertrouw deze gegevens niet.",
+        "event-hash-mismatch": "Een logboekregel in het bewijs is gewijzigd. Vertrouw deze gegevens niet.",
+        "proof-mismatch": "Het bewijs leidt niet naar het controlepunt. Vertrouw deze gegevens niet.",
+        "untrusted-checkpoint": "De node gaf twee verschillende antwoorden over één controlepunt. Vertrouw deze gegevens niet.",
+        "not-a-checkpoint": "De node stuurde een verkeerde logboekregel in plaats van een controlepunt. Vertrouw deze gegevens niet."
+      },
       "error": "Het bewijs kon niet worden geladen. Probeer het opnieuw."
+    },
+    "trustAgain": {
+      "ask": "Deze node opnieuw vertrouwen",
+      "warning": "Doe dit alleen als u weet waarom de geschiedenis is veranderd, bijvoorbeeld na het terugzetten van een back-up. Weet u het niet, vraag het dan aan wie de node beheert. Deze browser onthoudt controlepunt {remembered}, en de node toont nu controlepunt {shown}. De browser vergeet controlepunt {remembered} en begint opnieuw met wat de node nu toont.",
+      "cancel": "Annuleren",
+      "confirm": "Vergeten en de node vertrouwen"
     },
     "reload": "Gegevens opnieuw laden",
     "area": {

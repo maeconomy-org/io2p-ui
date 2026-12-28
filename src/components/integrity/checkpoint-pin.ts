@@ -1,5 +1,7 @@
 import type { CheckpointDTO } from 'io2p-client'
 
+import { normalNodeUrl } from './node-url'
+
 /** What this browser knows about one node from its earlier checks. */
 export interface RememberedCheckpoints {
   /** The newest checkpoint whose log is proven to extend every checkpoint seen before. */
@@ -13,7 +15,11 @@ export interface RememberedCheckpoints {
 
 export interface PinStore {
   read(): RememberedCheckpoints | undefined
-  write(next: RememberedCheckpoints): void
+  /**
+   * False when the browser cannot store it. A newer checkpoint that another tab stored in the
+   * meantime stays, unless `replace` forgets what was there.
+   */
+  write(next: RememberedCheckpoints, options?: { replace?: boolean }): boolean
 }
 
 const KEY_PREFIX = 'io2p:checkpoint-pin:'
@@ -52,28 +58,52 @@ const pick = ({ n, treeSize, logRoot, stateRoot }: CheckpointDTO) => ({
   stateRoot,
 })
 
-/** One entry per node origin, as two nodes number checkpoints apart. Bad data reads as none. */
-export function localPinStore(storage: Storage, origin: string): PinStore {
-  const key = KEY_PREFIX + origin
-  return {
-    read() {
+/**
+ * One entry per node URL, as two nodes number checkpoints apart. Bad data reads as none.
+ *
+ * `storage` is a function because a browser that blocks storage throws on the property itself.
+ */
+export function localPinStore(
+  storage: () => Storage,
+  nodeUrl: string,
+  page: string
+): PinStore {
+  const key = KEY_PREFIX + normalNodeUrl(nodeUrl, page)
+  // An earlier release used the URL as it was configured, with or without the last slash.
+  const keys = [key, KEY_PREFIX + nodeUrl, `${key}/`]
+
+  const read = () => {
+    for (const candidate of keys) {
       try {
-        return parse(JSON.parse(storage.getItem(key) ?? 'null'))
+        const found = parse(JSON.parse(storage().getItem(candidate) ?? 'null'))
+        if (found) return found
       } catch {
-        return undefined
+        continue
       }
-    },
-    write({ log, state }) {
-      storage.setItem(
-        key,
-        JSON.stringify({
-          log: pick(log),
-          state: {
-            checkpoint: pick(state.checkpoint),
-            proven: state.proven,
-          },
-        })
-      )
+    }
+    return undefined
+  }
+
+  return {
+    read,
+    write({ log, state }, { replace = false } = {}) {
+      const stored = read()
+      if (!replace && stored && stored.log.n > log.n) return true
+      try {
+        storage().setItem(
+          key,
+          JSON.stringify({
+            log: pick(log),
+            state: {
+              checkpoint: pick(state.checkpoint),
+              proven: state.proven,
+            },
+          })
+        )
+        return true
+      } catch {
+        return false
+      }
     },
   }
 }

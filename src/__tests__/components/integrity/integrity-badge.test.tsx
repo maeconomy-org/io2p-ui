@@ -3,6 +3,8 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { ApiError, ForbiddenError, ServiceUnavailableError } from 'io2p-client'
 
+import type { VerifyFailure } from 'io2p-client/verify'
+
 import { ProofNotCheckpointed } from '@/components/integrity/download-proof'
 import { IntegrityBadge } from '@/components/integrity/integrity-badge'
 import type { IntegrityCheck } from '@/components/integrity/verify-integrity'
@@ -82,6 +84,27 @@ const CHECKPOINTED = {
   proven: { version: 3, checkpoint: 5 },
 } as const
 
+const VERIFIED = {
+  outcome: 'verified',
+  checkpoint: 5,
+  stateProven: true,
+  remembered: true,
+} as const
+
+// A reason that the SDK adds later fails the typecheck here until it has a text.
+const REASONS: Record<VerifyFailure, true> = {
+  'not-checkpointed': true,
+  malformed: true,
+  'wrong-entity': true,
+  'wrong-version': true,
+  'view-mismatch': true,
+  'record-mismatch': true,
+  'event-hash-mismatch': true,
+  'proof-mismatch': true,
+  'untrusted-checkpoint': true,
+  'not-a-checkpoint': true,
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   Object.assign(verify, { isPending: false, check: undefined, error: null })
@@ -130,7 +153,7 @@ describe('IntegrityBadge after a check', () => {
   const badgeText = () => screen.getByTestId('integrity-badge').textContent
 
   it('says Verified only after a good check', () => {
-    verify.check = { outcome: 'verified', checkpoint: 5, stateProven: true }
+    verify.check = VERIFIED
     open(CHECKPOINTED)
     expect(badgeText()).toBe('Verified')
     expect(screen.queryByText(/It is not checked yet/)).not.toBeInTheDocument()
@@ -140,23 +163,22 @@ describe('IntegrityBadge after a check', () => {
     [
       [
         'the first check on an idle node',
-        { outcome: 'verified', checkpoint: 5, stateProven: true },
+        VERIFIED,
         ['The browser now remembers this checkpoint.'],
       ],
       [
         'the same checkpoint again',
-        { outcome: 'verified', checkpoint: 5, since: 5, stateProven: true },
+        { ...VERIFIED, since: 5 },
         ['This browser remembers the same checkpoint.'],
       ],
       [
+        'a browser that cannot store the first checkpoint',
+        { ...VERIFIED, remembered: false },
+        ['this browser cannot remember the checkpoint'],
+      ],
+      [
         'a later checkpoint that confirms the check before',
-        {
-          outcome: 'verified',
-          checkpoint: 5,
-          since: 2,
-          confirmed: 2,
-          stateProven: false,
-        },
+        { ...VERIFIED, since: 2, confirmed: 2, stateProven: false },
         [
           'The log still holds everything from checkpoint 2',
           'Your earlier check at checkpoint 2 is now confirmed.',
@@ -216,6 +238,23 @@ describe('IntegrityBadge after a check', () => {
       'Could not load the proof. Try again.'
     )
     expect(badgeText()).toBe('Recorded, not checked')
+  })
+
+  it.each(
+    (Object.keys(REASONS) as VerifyFailure[]).flatMap((reason) => [
+      ['en', reason] as const,
+      ['nl', reason] as const,
+    ])
+  )('explains in %s a proof that failed with %s', (locale, reason) => {
+    verify.check = { outcome: 'failed', reason }
+    open(CHECKPOINTED, locale)
+    const text = screen.getByTestId('integrity-result').textContent
+    expect(text).toMatch(
+      locale === 'en'
+        ? /not verified\.$|Do not trust/
+        : /niet geverifieerd\.$|Vertrouw .*niet/
+    )
+    expect(text).not.toContain(reason)
   })
 
   it('names the parts that are not in the proof', () => {
@@ -279,6 +318,60 @@ describe('IntegrityBadge after a check', () => {
     rerender(badge({ ...CHECKPOINTED }))
     expect(screen.getByRole('status')).toBe(region)
     expect(region).toHaveTextContent('A checkpoint is being written.')
+  })
+})
+
+describe('IntegrityBadge: trust this node again', () => {
+  const ask = () =>
+    screen.getByRole('button', { name: 'Trust this node again' })
+
+  beforeEach(() => {
+    verify.check = { outcome: 'history-differs', remembered: 8, shown: 3 }
+  })
+
+  it('warns with both checkpoints before anything happens', () => {
+    open(CHECKPOINTED)
+    fireEvent.click(ask())
+    expect(verify.run).not.toHaveBeenCalled()
+    const warning = screen.getByText(/Do this only when you know why/)
+    expect(warning).toHaveTextContent('This browser remembers checkpoint 8')
+    expect(warning).toHaveTextContent('the node now shows checkpoint 3')
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+    expect(cancel).toHaveFocus()
+    expect(cancel).toHaveAccessibleDescription(/Do this only when you know/)
+  })
+
+  it('forgets the old checkpoint only on the second step', () => {
+    open(CHECKPOINTED)
+    fireEvent.click(ask())
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Forget it and trust the node' })
+    )
+    expect(verify.run).toHaveBeenCalledExactlyOnceWith({ trustAgain: true })
+  })
+
+  it('goes back to the first step on Cancel', () => {
+    open(CHECKPOINTED)
+    fireEvent.click(ask())
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(verify.run).not.toHaveBeenCalled()
+    expect(ask()).toHaveFocus()
+  })
+
+  it.each<IntegrityCheck>([
+    { outcome: 'failed', reason: 'view-mismatch' },
+    { outcome: 'data-differs', areas: ['name'] },
+    VERIFIED,
+  ])('is not offered for $outcome', (check) => {
+    verify.check = check
+    open(CHECKPOINTED)
+    expect(screen.queryByTestId('integrity-trust-again')).toBeNull()
+  })
+
+  it('does not trust again on a plain Verify', () => {
+    open(CHECKPOINTED)
+    fireEvent.click(screen.getByTestId('integrity-verify'))
+    expect(verify.run).toHaveBeenCalledExactlyOnceWith()
   })
 })
 

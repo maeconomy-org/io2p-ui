@@ -27,6 +27,7 @@ export type { IntegrityEntityKind }
 interface VerifyRequest {
   shown: ShownEntity
   print: string
+  trustAgain: boolean
 }
 
 /**
@@ -51,9 +52,11 @@ export function useVerifyIntegrity(
         kind,
         shown: request.shown,
         verify,
+        trustAgain: request.trustAgain,
         pin: localPinStore(
-          window.localStorage,
-          getCachedConfig()?.coreBaseUrl ?? window.location.origin
+          () => window.localStorage,
+          getCachedConfig()?.coreBaseUrl ?? '',
+          window.location.origin
         ),
         fetchProof: () => entities.proof(id),
         fetchConsistency: (from, to) =>
@@ -66,7 +69,8 @@ export function useVerifyIntegrity(
   })
   const current = mutation.variables?.print === print
   return {
-    run: () => mutation.mutate({ shown, print }),
+    run: ({ trustAgain = false }: { trustAgain?: boolean } = {}) =>
+      mutation.mutate({ shown, print, trustAgain }),
     isPending: current && mutation.isPending,
     check: current ? mutation.data : undefined,
     error: current ? mutation.error : null,

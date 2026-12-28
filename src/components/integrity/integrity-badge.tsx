@@ -126,7 +126,8 @@ export function IntegrityBadge({
             <VerifyPanel
               result={result}
               isPending={verify.isPending}
-              onVerify={verify.run}
+              onVerify={() => verify.run()}
+              onTrustAgain={() => verify.run({ trustAgain: true })}
               onReload={onReload}
               editing={editing}
             />

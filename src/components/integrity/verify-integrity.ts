@@ -17,10 +17,12 @@ import {
 export type IntegrityEntityKind = 'object' | 'process'
 
 export type IntegrityCheck =
-  | ({ outcome: 'verified'; checkpoint: number } & Pick<
-      TrustedCheckpoint,
-      'since' | 'confirmed' | 'stateProven'
-    >)
+  | ({
+      outcome: 'verified'
+      checkpoint: number
+      /** False when the browser cannot store the checkpoint, so a later check has less to go on. */
+      remembered: boolean
+    } & Pick<TrustedCheckpoint, 'since' | 'confirmed' | 'stateProven'>)
   | { outcome: 'not-checkpointed' }
   /** The proof is good, but for another version than the one on screen. */
   | { outcome: 'other-version'; shown: number; proven: number }
@@ -36,13 +38,23 @@ export interface IntegrityCheckDeps extends CheckpointTrustDeps {
     Pick<typeof Verify, 'verifyEntityProof'>
   pin: PinStore
   fetchProof: () => Promise<EntityProofDTO>
+  /** Forget what this browser remembers of the node, and start again with this check. */
+  trustAgain?: boolean
 }
 
-/** Checks the proof, then the checkpoint behind it, then the screen against the proven data. */
+/** A history that differs is an alarm, so a second look at the node and the memory must agree. */
 export async function checkIntegrity(
   deps: IntegrityCheckDeps
 ): Promise<IntegrityCheck> {
-  const { shown, verify, pin } = deps
+  const first = await checkOnce(deps)
+  return first.outcome === 'history-differs' ? checkOnce(deps) : first
+}
+
+/** Checks the proof, then the checkpoint behind it, then the screen against the proven data. */
+async function checkOnce(deps: IntegrityCheckDeps): Promise<IntegrityCheck> {
+  const { shown, verify, pin, trustAgain = false } = deps
+  // Before the proof: another tab can remember a newer checkpoint while this one loads.
+  const memory = trustAgain ? undefined : pin.read()
   const proof = await deps.fetchProof()
   const entity = await verify.verifyEntityProof(shown.id, proof)
   if (!entity.ok) {
@@ -53,9 +65,9 @@ export async function checkIntegrity(
   if (proof.record?.entityType !== deps.kind) {
     return { outcome: 'failed', reason: 'wrong-entity' }
   }
-  const trust = await trustCheckpoint(deps, entity.checkpoint, pin.read())
+  const trust = await trustCheckpoint(deps, entity.checkpoint, memory)
   if (trust.outcome !== 'trusted') return trust
-  pin.write(trust.next)
+  const remembered = pin.write(trust.next, { replace: trustAgain })
 
   if (proof.record.version !== shown.currentVersion) {
     return {
@@ -74,5 +86,6 @@ export async function checkIntegrity(
     since,
     confirmed,
     stateProven,
+    remembered,
   }
 }
