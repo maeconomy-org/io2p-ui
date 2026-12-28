@@ -626,6 +626,12 @@
     "deleteConfirmDescriptionWithChildren": "This soft deletes \"{name}\", which has {count, plural, one {# descendant} other {# descendants}}. They stay live and keep working, but \"{name}\" will no longer appear in lists or count toward rollups. You can restore it afterwards.",
     "deleteConfirmDescriptionMoreThan": "This soft deletes \"{name}\", which has more than {count, number} descendants. They stay live and keep working, but \"{name}\" will no longer appear in lists or count toward rollups. You can restore it afterwards.",
     "permissionDenied": "Permission denied. You don't have the required permissions to perform this action.",
+    "find": {
+      "label": "Find in this object",
+      "placeholder": "Find in this object",
+      "count": "{shown} of {total} properties match.",
+      "none": "No property matches."
+    },
     "needsWriteAccess": "Needs write access",
     "viewOnlyNotChoosable": "Objects you can only view are shown, but cannot be chosen.",
     "accessUnknown": "Access not known yet",

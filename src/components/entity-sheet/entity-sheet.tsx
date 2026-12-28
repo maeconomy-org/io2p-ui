@@ -31,7 +31,7 @@ import {
   MetadataFields,
   ObjectFilesField,
   ParentsField,
-  PropertyFields,
+  ObjectProperties,
   ReadOnlyField,
   RelationsField,
 } from './fields'
@@ -275,7 +275,7 @@ export function EntitySheet({
       dirty: !!dirtyFields.properties,
       invalid: !!errors.properties,
       content: (
-        <PropertyFields
+        <ObjectProperties
           form={form}
           editing={editing}
           derivedValues={derivedValues}

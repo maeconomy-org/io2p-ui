@@ -56,6 +56,7 @@ import {
   useValueText,
 } from './property-read-view'
 import { fileCount } from './property-values'
+import { filterProperties } from './property-find'
 import {
   ValueNormalization,
   formulaBoundValueIds,
@@ -115,6 +116,8 @@ interface PropertyFieldsProps {
    * can read a value from another flow.
    */
   siblingSource?: EntityDraft['properties']
+  /** Read view only: show just the properties that hold every word of this text. */
+  find?: string
 }
 
 /**
@@ -250,8 +253,10 @@ export function PropertyFields({
   allowViewToggle = true,
   basePath = 'properties',
   siblingSource,
+  find,
 }: PropertyFieldsProps) {
   const t = useTranslations()
+  const locale = useLocale() as PropertyDictionaryLocale
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: basePath,
@@ -321,16 +326,21 @@ export function PropertyFields({
     form.setValue(`${basePath}.${index}.deleted`, false, { shouldDirty: true })
 
   if (!editing) {
+    const all = readProperties ?? []
+    const shown = find ? filterProperties(all, find, locale) : all
+    // The page says "no match" itself, so an empty list must not add its own "no properties".
+    if (find?.trim() && shown.length === 0) return null
     return (
       <PropertyReadView
-        properties={readProperties ?? []}
+        properties={shown}
         derivedValues={derivedValues}
         rollups={rollups}
         entityId={entityId}
         onFileChange={patchFile}
         allowFiles={allowFiles}
         allowViewToggle={allowViewToggle}
-        siblingSource={siblingSource}
+        // A formula input is named by looking it up here, and a hidden property is still one.
+        siblingSource={siblingSource ?? (shown === all ? undefined : all)}
         heading={allowViewToggle ? label : undefined}
       />
     )

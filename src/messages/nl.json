@@ -595,6 +595,12 @@
     "deleteConfirmDescriptionWithChildren": "Dit verwijdert \"{name}\" zacht, met {count, plural, one {# onderliggend object} other {# onderliggende objecten}}. Deze blijven actief en blijven werken, maar \"{name}\" verschijnt niet meer in lijsten en telt niet meer mee in totalen. U kunt het daarna herstellen.",
     "deleteConfirmDescriptionMoreThan": "Dit verwijdert \"{name}\" zacht, met meer dan {count, number} onderliggende objecten. Deze blijven actief en blijven werken, maar \"{name}\" verschijnt niet meer in lijsten en telt niet meer mee in totalen. U kunt het daarna herstellen.",
     "permissionDenied": "Toegang geweigerd. U heeft niet de vereiste rechten om deze actie uit te voeren.",
+    "find": {
+      "label": "Zoeken in dit object",
+      "placeholder": "Zoeken in dit object",
+      "count": "{shown} van {total} eigenschappen komen overeen.",
+      "none": "Geen eigenschap komt overeen."
+    },
     "needsWriteAccess": "Vereist schrijftoegang",
     "viewOnlyNotChoosable": "Objecten die u alleen kunt bekijken, kunt u niet kiezen.",
     "accessUnknown": "Toegang nog niet bekend",
