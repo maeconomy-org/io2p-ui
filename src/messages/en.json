@@ -488,6 +488,8 @@
       "unitUnverifiedPlainShort": "No unit: counted in the total without a unit.",
       "countedTwiceShort": "“{quantity}” may be counted twice: a rollup rule already multiplies by it.",
       "errorOnSave": "No number will be stored: the value will show this error.",
+      "inputNotNumber": "“{quantity}” is not a number now. This formula cannot be calculated.",
+      "inputNotNumberWhy": "This formula reads “{quantity}”, and its value is now text. If you save, the value of this formula shows an error. Change “{quantity}” back to a number, or bind another value.",
       "warning": {
         "handConversion": "The numbers in this formula multiply or divide the result by {literal}, which looks like a conversion to {unit}. The values it reads are already in standard units, so this scales the result instead of converting it. {unit} is already the result unit and converts by itself. Formulas cannot be edited: duplicate this one without that conversion.",
         "handConversionConstant": "The constant bound to {name} ({literal}) looks like a conversion to {unit}. The values the formula reads are already in standard units, so it scales the result instead of converting it. {unit} is already the result unit and converts by itself. Formulas cannot be edited: duplicate this one without {name}.",

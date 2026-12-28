@@ -490,6 +490,8 @@
       "unitUnverifiedPlainShort": "Geen eenheid: meegeteld in het totaal zonder eenheid.",
       "countedTwiceShort": "‘{quantity}’ wordt mogelijk twee keer geteld: een rollup-regel vermenigvuldigt er al mee.",
       "errorOnSave": "Er wordt geen getal opgeslagen: de waarde toont deze fout.",
+      "inputNotNumber": "‘{quantity}’ is nu geen getal. Deze formule kan niet worden berekend.",
+      "inputNotNumberWhy": "Deze formule leest ‘{quantity}’, en de waarde daarvan is nu tekst. Slaat u op, dan toont de waarde van deze formule een fout. Maak van ‘{quantity}’ weer een getal, of koppel een andere waarde.",
       "warning": {
         "handConversion": "De getallen in deze formule vermenigvuldigen het resultaat met {literal} of delen het door {literal}; dat lijkt een omrekening naar {unit}. De waarden die de formule leest staan al in standaardeenheden, dus dit schaalt het resultaat in plaats van het om te rekenen. {unit} is al de eenheid van het resultaat en rekent zelf om. Formules kunnen niet worden bewerkt: dupliceert u deze formule zonder die omrekening.",
         "handConversionConstant": "De constante die aan {name} is gekoppeld ({literal}), lijkt een omrekening naar {unit}. De waarden die de formule leest staan al in standaardeenheden, dus deze constante schaalt het resultaat in plaats van het om te rekenen. {unit} is al de eenheid van het resultaat en rekent zelf om. Formules kunnen niet worden bewerkt: dupliceert u deze formule zonder {name}.",

@@ -201,7 +201,7 @@ describe('CreateForm parent picker', () => {
 
   it('adds a picked object to parentIds', async () => {
     objects.list.mockResolvedValue({
-      data: [{ id: 'obj-9', name: 'Building A' }],
+      data: [{ id: 'obj-9', name: 'Building A', permission: 'write' }],
       page: {},
     })
 

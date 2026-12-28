@@ -162,6 +162,34 @@ function newValue(): DraftValue {
  * That made a correctly-applied template look like it had lost its mapping. Values holding actual
  * text stay excluded: a formula computes over numbers, and offering one would only produce NaN.
  */
+const readsAsText = (data: string | undefined) => {
+  const text = (data ?? '').trim()
+  return text !== '' && !Number.isFinite(Number.parseFloat(text))
+}
+
+/**
+ * The values `collectSiblings` leaves out because they hold text, as key → label. A formula bound
+ * to one of them is no longer a question the node can answer, so the editor warns instead of
+ * saying nothing and storing an error.
+ */
+export function collectUnreadable(
+  properties: EntityDraft['properties'],
+  selfKey: string | undefined,
+  locale: PropertyDictionaryLocale
+): Map<string, string> {
+  const out = new Map<string, string>()
+  properties.forEach((p) => {
+    p.values.forEach((v) => {
+      const key = v.id ?? v.ref
+      if (!key || key === selfKey || v.calc || v.deleted) return
+      if (readsAsText(v.data)) {
+        out.set(key, resolvePropertyLabel(p.key, p.label, locale) || '—')
+      }
+    })
+  })
+  return out
+}
+
 export function collectSiblings(
   properties: EntityDraft['properties'],
   selfKey: string | undefined,
@@ -177,8 +205,8 @@ export function collectSiblings(
       // `calc` here and is offered: core chains it, and an unchecked one makes the result unchecked,
       // so its `unitVerified` travels with it into the preview.
       if (!key || key === selfKey || v.calc || v.deleted) return
+      if (readsAsText(v.data)) return
       const text = (v.data ?? '').trim()
-      if (text !== '' && !Number.isFinite(Number.parseFloat(text))) return
       // An edited value still carries the number read for its OLD text.
       const current = v.parsedFrom?.trim() === text
       const num = draftNum(v)
@@ -989,6 +1017,11 @@ function PropertyRow({
                         locale,
                         derivedValues,
                         countKeys
+                      )}
+                      unreadable={collectUnreadable(
+                        siblingSource ?? ownProperties,
+                        selfKey,
+                        locale
                       )}
                       onChange={(calc) => setCalc(form, `${base}.calc`, calc)}
                       countedBy={countedBy}
