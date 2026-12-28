@@ -39,8 +39,8 @@ interface VerifyPanelProps {
   onVerify: () => void
   onReload: () => Promise<unknown>
   onTrustAgain: () => void
-  /** The form holds a draft: a reload would replace it, and the check does not cover it. */
-  editing?: boolean
+  /** The check does not cover it, and a reload does not come in before it ends. */
+  hasDraft: boolean
 }
 
 export function VerifyPanel({
@@ -49,7 +49,7 @@ export function VerifyPanel({
   onVerify,
   onReload,
   onTrustAgain,
-  editing = false,
+  hasDraft,
 }: VerifyPanelProps) {
   const t = useTranslations('integrity')
   const lineText = useLineText()
@@ -57,7 +57,7 @@ export function VerifyPanel({
   const lines: ResultLine[] = result
     ? [
         ...result.lines,
-        ...(result.reload && editing
+        ...(result.reload && hasDraft
           ? [{ key: 'result.finishEditing' } as const]
           : []),
       ]
@@ -107,7 +107,7 @@ export function VerifyPanel({
           <p key={key}>{text}</p>
         ))}
       </div>
-      {result?.reload && !editing && (
+      {result?.reload && !hasDraft && (
         <Button
           type="button"
           size="sm"
@@ -126,7 +126,7 @@ export function VerifyPanel({
       {result?.history && (
         <TrustAgain {...result.history} onTrustAgain={onTrustAgain} />
       )}
-      <NotChecked editing={editing} />
+      <NotChecked hasDraft={hasDraft} />
     </div>
   )
 }

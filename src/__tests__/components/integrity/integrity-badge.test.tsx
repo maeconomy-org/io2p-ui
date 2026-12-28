@@ -49,7 +49,7 @@ const onReload = vi.fn(async () => {})
 function badge(
   integrity: Props['integrity'],
   locale: 'en' | 'nl' = 'en',
-  editing = false
+  page: Props['page'] = 'loaded'
 ) {
   return (
     <NextIntlClientProvider
@@ -64,7 +64,7 @@ function badge(
         entity={ENTITY}
         integrity={integrity}
         onReload={onReload}
-        editing={editing}
+        page={page}
       />
     </NextIntlClientProvider>
   )
@@ -73,9 +73,9 @@ function badge(
 function open(
   integrity: Props['integrity'],
   locale?: 'en' | 'nl',
-  editing?: boolean
+  page?: Props['page']
 ) {
-  render(badge(integrity, locale, editing))
+  render(badge(integrity, locale, page))
   fireEvent.click(screen.getByTestId('integrity-badge'))
 }
 
@@ -86,6 +86,7 @@ const CHECKPOINTED = {
 
 const VERIFIED = {
   outcome: 'verified',
+  version: 3,
   checkpoint: 5,
   stateProven: true,
   remembered: true,
@@ -194,7 +195,7 @@ describe('IntegrityBadge after a check', () => {
       (p) => p.textContent
     )
     expect(verdict).toBe(
-      'Verified. The data on this page matches checkpoint 5.'
+      'Verified. The data of version 3 matches checkpoint 5.'
     )
     expect(rest).toEqual(texts.map((text) => expect.stringContaining(text)))
   })
@@ -286,7 +287,7 @@ describe('IntegrityBadge after a check', () => {
 
   it('does not reload over a draft', () => {
     verify.check = { outcome: 'other-version', shown: 3, proven: 4 }
-    open(CHECKPOINTED, 'en', true)
+    open(CHECKPOINTED, 'en', 'draft')
     expect(screen.queryByTestId('integrity-reload')).not.toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(
       'Save or cancel your changes first.'
@@ -303,8 +304,35 @@ describe('IntegrityBadge after a check', () => {
     expect(screen.queryByText('Your unsaved changes')).not.toBeInTheDocument()
   })
 
-  it('adds the draft to that list in edit mode', () => {
-    open(CHECKPOINTED, 'en', true)
+  it.each([
+    ['en', 'draft', /^The saved version 3 .* unsaved changes .* not checked\./],
+    ['nl', 'draft', /^De opgeslagen versie 3 .* wijzigingen .* niet gecon/],
+    [
+      'en',
+      'unloaded',
+      /^Version 3 .* last save is not loaded .* not checked\./,
+    ],
+    ['nl', 'unloaded', /^Versie 3 .* laatst hebt opgeslagen, .* niet gecon/],
+  ] as const)(
+    'says in %s that a good check does not cover the page: %s',
+    (locale, page, text) => {
+      verify.check = VERIFIED
+      open(CHECKPOINTED, locale, page)
+      expect(screen.getByTestId('integrity-result')).toHaveTextContent(text)
+      expect(badgeText()).toBe(
+        locale === 'en'
+          ? 'Recorded, not checked'
+          : 'Vastgelegd, niet gecontroleerd'
+      )
+      expect(screen.queryByText(/It is not checked yet/)).toBeNull()
+      expect(screen.queryAllByTestId('integrity-reload')).toHaveLength(
+        page === 'draft' ? 0 : 1
+      )
+    }
+  )
+
+  it('adds the draft to that list while the form has one', () => {
+    open(CHECKPOINTED, 'en', 'draft')
     fireEvent.click(screen.getByTestId('integrity-not-checked'))
     expect(screen.getByText('Your unsaved changes')).toBeInTheDocument()
   })

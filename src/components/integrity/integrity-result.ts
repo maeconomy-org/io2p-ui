@@ -1,6 +1,6 @@
 import { iomStatus, isIntegrityMismatch } from '@/lib/io2p-errors'
 
-import type { ShownArea } from './compare-shown'
+import type { PageState, ShownArea } from './compare-shown'
 import type { IntegrityCheck } from './verify-integrity'
 
 /** `error`: nothing was checked, so it says nothing about the data. */
@@ -36,10 +36,18 @@ export function errorResult(error: unknown): IntegrityResult {
   return { tone: ERROR_TONE[kind], lines: [{ key: `result.${kind}` }] }
 }
 
-export function checkResult(check: IntegrityCheck): IntegrityResult {
+/** Good only when the page holds nothing beside the entity that was checked. */
+export function checkResult(
+  check: IntegrityCheck,
+  page: PageState
+): IntegrityResult {
   switch (check.outcome) {
     case 'verified':
-      return { tone: 'good', lines: verifiedLines(check) }
+      return {
+        tone: page === 'loaded' ? 'good' : 'wait',
+        lines: verifiedLines(check, page),
+        reload: page === 'unloaded',
+      }
     case 'not-checkpointed':
       return {
         tone: 'wait',
@@ -89,15 +97,25 @@ function historyKey(remembered: number, shown: number): ResultLine['key'] {
     : 'result.historyDiffers'
 }
 
-function verifiedLines({
-  checkpoint,
-  since,
-  confirmed,
-  stateProven,
-  remembered,
-}: Extract<IntegrityCheck, { outcome: 'verified' }>): ResultLine[] {
+const VERDICT = {
+  loaded: 'result.verified',
+  draft: 'result.verifiedNotDraft',
+  unloaded: 'result.verifiedNotSave',
+} as const
+
+function verifiedLines(
+  {
+    version,
+    checkpoint,
+    since,
+    confirmed,
+    stateProven,
+    remembered,
+  }: Extract<IntegrityCheck, { outcome: 'verified' }>,
+  page: PageState
+): ResultLine[] {
   const lines: ResultLine[] = [
-    { key: 'result.verified', values: { checkpoint } },
+    { key: VERDICT[page], values: { version, checkpoint } },
   ]
   if (!remembered) lines.push({ key: 'result.notRemembered' })
   if (since === undefined) {

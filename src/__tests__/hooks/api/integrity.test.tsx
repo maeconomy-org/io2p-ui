@@ -78,6 +78,7 @@ describe('useVerifyIntegrity', () => {
     const result = await runVerify('object')
     expect(result.current.check).toEqual({
       outcome: 'verified',
+      version: 3,
       checkpoint: 4,
       stateProven: false,
       remembered: true,

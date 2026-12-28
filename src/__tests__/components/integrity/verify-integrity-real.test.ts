@@ -50,6 +50,7 @@ describe('checkIntegrity with real proofs', () => {
   it('remembers checkpoint 2 on the first check, then verifies against it', async () => {
     expect(await run(objectProof)).toEqual({
       outcome: 'verified',
+      version: 4,
       checkpoint: 2,
       stateProven: false,
       remembered: true,
@@ -64,6 +65,7 @@ describe('checkIntegrity with real proofs', () => {
     localStorage.setItem(PIN_KEY, JSON.stringify(checkpoint1))
     expect(await run(objectProof)).toEqual({
       outcome: 'verified',
+      version: 4,
       checkpoint: 2,
       since: 1,
       stateProven: false,

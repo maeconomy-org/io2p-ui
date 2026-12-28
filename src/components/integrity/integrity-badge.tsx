@@ -18,7 +18,7 @@ import {
 } from '@/hooks/api/integrity'
 import { Badge, Popover, PopoverContent, PopoverTrigger } from '@/components/ui'
 
-import type { ShownEntity } from './compare-shown'
+import type { PageState, ShownEntity } from './compare-shown'
 import { DownloadPanel } from './download-panel'
 import {
   checkResult,
@@ -73,7 +73,7 @@ interface IntegrityBadgeProps {
   integrity: EntityIntegrity
   /** Reads the entity again. */
   onReload: () => Promise<unknown>
-  editing?: boolean
+  page: PageState
 }
 
 /** The integrity status of the version on screen, and the check of it. */
@@ -82,13 +82,14 @@ export function IntegrityBadge({
   entity,
   integrity,
   onReload,
-  editing,
+  page,
 }: IntegrityBadgeProps) {
   const t = useTranslations('integrity')
   const verify = useVerifyIntegrity(kind, entity)
   const result = verify.error
     ? errorResult(verify.error)
-    : verify.check && checkResult(verify.check)
+    : verify.check && checkResult(verify.check, page)
+  const checkpointed = integrity.status === 'checkpointed'
   const look = badgeLook(integrity.status, result)
   const { icon: Icon, className } = LOOK[look]
   const label = t(`status.${look}`)
@@ -112,7 +113,7 @@ export function IntegrityBadge({
         align="start"
         className="max-h-[var(--radix-popover-content-available-height)] w-80 space-y-3 overflow-y-auto text-sm"
       >
-        {look === integrity.status && <p>{t(`explain.${look}`)}</p>}
+        {!(checkpointed && result) && <p>{t(`explain.${integrity.status}`)}</p>}
         {integrity.proven && integrity.status !== 'pending' && (
           <p className="text-muted-foreground">
             {t('recorded', {
@@ -121,7 +122,7 @@ export function IntegrityBadge({
             })}
           </p>
         )}
-        {integrity.status === 'checkpointed' && (
+        {checkpointed && (
           <>
             <VerifyPanel
               result={result}
@@ -129,7 +130,7 @@ export function IntegrityBadge({
               onVerify={() => verify.run()}
               onTrustAgain={() => verify.run({ trustAgain: true })}
               onReload={onReload}
-              editing={editing}
+              hasDraft={page === 'draft'}
             />
             <DownloadPanel
               key={entity.currentVersion}

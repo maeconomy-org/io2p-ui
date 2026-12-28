@@ -106,6 +106,7 @@ describe('checkIntegrity: the first check', () => {
     const d = node(cp(5), pin)
     expect(await checkIntegrity(d)).toEqual({
       outcome: 'verified',
+      version: 3,
       checkpoint: 5,
       since: undefined,
       confirmed: undefined,
@@ -139,6 +140,7 @@ describe('checkIntegrity: a node with regular writes', () => {
     for (let n = 3; n <= 8; n++) {
       expect(await checkIntegrity(node(cp(n), pin))).toEqual({
         outcome: 'verified',
+        version: 3,
         checkpoint: n,
         since: n - 1,
         confirmed: n - 1,

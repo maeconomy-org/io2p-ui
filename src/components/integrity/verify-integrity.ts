@@ -19,6 +19,7 @@ export type IntegrityEntityKind = 'object' | 'process'
 export type IntegrityCheck =
   | ({
       outcome: 'verified'
+      version: number
       checkpoint: number
       /** False when the browser cannot store the checkpoint, so a later check has less to go on. */
       remembered: boolean
@@ -82,6 +83,7 @@ async function checkOnce(deps: IntegrityCheckDeps): Promise<IntegrityCheck> {
   const { since, confirmed, stateProven } = trust
   return {
     outcome: 'verified',
+    version: shown.currentVersion,
     checkpoint: trust.checkpoint.n,
     since,
     confirmed,

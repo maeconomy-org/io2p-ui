@@ -95,6 +95,7 @@ export function EntitySheet({
   const {
     form,
     loaded: entity,
+    page,
     submit,
     isSubmitting,
   } = useEntityForm(latest, {
@@ -378,7 +379,7 @@ export function EntitySheet({
             entity={entity}
             integrity={entity.integrity}
             onReload={refetch}
-            editing={editing}
+            page={page}
           />
         )
       }

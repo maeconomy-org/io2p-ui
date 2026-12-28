@@ -2,6 +2,12 @@ import type { ObjectDTO, ProcessDTO } from 'io2p-client'
 
 export type ShownEntity = ObjectDTO | ProcessDTO
 
+/**
+ * What the page holds beside the loaded entity: nothing more, unsaved changes, or a save that no
+ * read has brought back yet. A check covers the loaded entity only.
+ */
+export type PageState = 'loaded' | 'draft' | 'unloaded'
+
 /** The parts of an entity a check can name when they differ. */
 export type ShownArea =
   | 'name'

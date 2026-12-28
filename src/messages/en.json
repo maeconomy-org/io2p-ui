@@ -1983,7 +1983,9 @@
     "result": {
       "mismatch": "This data does not match the log. Do not trust it.",
       "busy": "A checkpoint is being written. Try again in a few seconds.",
-      "verified": "Verified. The data on this page matches checkpoint {checkpoint}.",
+      "verified": "Verified. The data of version {version} matches checkpoint {checkpoint}.",
+      "verifiedNotDraft": "The saved version {version} matches checkpoint {checkpoint}. Your unsaved changes on this page are not checked.",
+      "verifiedNotSave": "Version {version} matches checkpoint {checkpoint}. Your last save is not loaded on this page yet, and it is not checked.",
       "firstCheck": "This is the first check of this node in this browser. The browser now remembers this checkpoint.",
       "sameCheckpoint": "This browser remembers the same checkpoint.",
       "extends": "The log still holds everything from checkpoint {since}, which this browser remembers.",

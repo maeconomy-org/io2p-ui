@@ -20,9 +20,9 @@ const NOT_CHECKED = [
   'relations',
 ] as const
 
-export function NotChecked({ editing }: { editing: boolean }) {
+export function NotChecked({ hasDraft }: { hasDraft: boolean }) {
   const t = useTranslations('integrity.notChecked')
-  const items = editing ? (['draft', ...NOT_CHECKED] as const) : NOT_CHECKED
+  const items = hasDraft ? (['draft', ...NOT_CHECKED] as const) : NOT_CHECKED
 
   return (
     <Collapsible>

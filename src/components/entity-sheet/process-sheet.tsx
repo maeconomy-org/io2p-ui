@@ -66,6 +66,7 @@ export function ProcessSheet({
   const {
     form,
     loaded: process,
+    page,
     submit,
     isSubmitting,
   } = useProcessForm(latest, {
@@ -296,7 +297,7 @@ export function ProcessSheet({
             entity={process}
             integrity={process.integrity}
             onReload={refetch}
-            editing={editing}
+            page={page}
           />
         )
       }

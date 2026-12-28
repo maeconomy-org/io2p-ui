@@ -92,6 +92,7 @@ export function useEntityForm(
   const {
     form,
     loaded: entity,
+    page,
     markSaved,
   } = useLoadedForm({
     latest: latest ?? null,
@@ -220,6 +221,7 @@ export function useEntityForm(
     form,
     /** The entity the form was loaded from: draw this one, not the newest answer. */
     loaded: entity,
+    page,
     submit,
     isEditing: !!entity,
     // RHF holds this true for the WHOLE async handler, so it covers the post-save upload phase too —

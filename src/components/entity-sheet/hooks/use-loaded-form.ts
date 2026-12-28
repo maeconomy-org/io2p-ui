@@ -5,9 +5,15 @@ import { useForm } from 'react-hook-form'
 
 import {
   sameShown,
+  type PageState,
   type ShownEntity,
 } from '@/components/integrity/compare-shown'
 import type { EntityDraft } from '@/lib/entity'
+
+function pageState(isDirty: boolean, unloaded: boolean): PageState {
+  if (isDirty) return 'draft'
+  return unloaded ? 'unloaded' : 'loaded'
+}
 
 interface LoadedFormOptions<T extends ShownEntity> {
   /** The newest answer of the detail read; null on a create. */
@@ -77,8 +83,7 @@ export function useLoadedForm<T extends ShownEntity>({
   return {
     form,
     loaded: current ? latest : snapshot.entity,
-    /** The form holds a save that no read has brought back yet. */
-    unloaded: saved !== null,
+    page: pageState(isDirty, saved !== null),
     /** Call after a successful save: the form is the saved draft until the next read. */
     markSaved: () => {
       if (isDirty) setSaved({ readAt })

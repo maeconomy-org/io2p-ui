@@ -53,6 +53,7 @@ export function useProcessForm(
   const {
     form,
     loaded: process,
+    page,
     markSaved,
   } = useLoadedForm({
     latest: latest ?? null,
@@ -175,6 +176,7 @@ export function useProcessForm(
     form,
     /** The process the form was loaded from: draw this one, not the newest answer. */
     loaded: process,
+    page,
     submit,
     isEditing: !!process,
     isSubmitting: form.formState.isSubmitting,

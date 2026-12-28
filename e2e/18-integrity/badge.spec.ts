@@ -119,7 +119,7 @@ test.describe('18 - integrity badge', () => {
     await waitForCheckpointed(page)
 
     await expect(await verify(page)).toHaveText(
-      /^Verified\. The data on this page matches checkpoint \d+\..*This is the first check/
+      /^Verified\. The data of version \d+ matches checkpoint \d+\..*This is the first check/
     )
 
     await openSheet(page)

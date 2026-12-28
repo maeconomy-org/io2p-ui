@@ -158,6 +158,63 @@ describe.each([
     )
   })
 
+  it('is not green beside an unsaved change', async () => {
+    resource.get.mockResolvedValue(answer('2 t'))
+    resource.proof.mockResolvedValue(proof(kind, '2 t'))
+    open(sheet())
+    await rename('My edit')
+    fireEvent.click(screen.getByTestId('integrity-badge'))
+    fireEvent.click(screen.getByTestId('integrity-verify'))
+    expect(await result()).toHaveTextContent(
+      'The saved version 3 matches checkpoint 4. Your unsaved changes on this page are not checked.'
+    )
+    expect(screen.getByTestId('integrity-badge')).toHaveTextContent(
+      'Recorded, not checked'
+    )
+
+    // Without the change, the same check is about the page again.
+    fireEvent.change(screen.getByDisplayValue('My edit'), {
+      target: { value: 'Wall' },
+    })
+    expect(screen.getByTestId('integrity-badge')).toHaveTextContent('Verified')
+  })
+
+  it('is not green beside a save that did not load again', async () => {
+    const flow = (id: string) => [{ id, ref: 'obj-1', properties: [] }]
+    const flows = { inputs: flow('in-1'), outputs: flow('out-1') }
+    resource.get.mockResolvedValueOnce(answer('2 t', flows))
+    resource.get.mockRejectedValue(new Error('down'))
+    resource.update.mockResolvedValue({})
+    resource.proof.mockResolvedValue({
+      ...proof(kind, '2 t'),
+      view: { ...view('2 t'), ...flows },
+    })
+    open(sheet())
+    await rename('Saved name')
+    fireEvent.click(screen.getByTestId('sheet-save'))
+    await screen.findByTestId('sheet-edit')
+    expect(screen.getByText('Saved name')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('integrity-badge'))
+    fireEvent.click(screen.getByTestId('integrity-verify'))
+    expect(await result()).toHaveTextContent(
+      'Your last save is not loaded on this page yet, and it is not checked.'
+    )
+    expect(screen.getByTestId('integrity-badge')).not.toHaveTextContent(
+      'Verified'
+    )
+
+    // The node did not keep the save: the same answer comes back, and the page shows it.
+    resource.get.mockResolvedValue(answer('2 t', flows))
+    fireEvent.click(screen.getByTestId('integrity-reload'))
+    await waitFor(() =>
+      expect(screen.getByTestId('integrity-badge')).toHaveTextContent(
+        'Verified'
+      )
+    )
+    expect(screen.queryByText('Saved name')).not.toBeInTheDocument()
+  })
+
   it('is about the drawn value, also after the data is loaded again', async () => {
     resource.get
       .mockResolvedValueOnce(answer('9 false'))
