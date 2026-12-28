@@ -15,6 +15,7 @@ import {
   toListParams,
 } from '@/components/global-search/search-parser'
 import { MIN_SEARCH_CHARS } from '@/constants'
+import { useAuth } from '@/contexts/auth-context'
 
 interface SearchContextType {
   searchQuery: string
@@ -82,6 +83,15 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
     setParsedSearch(null)
     setIsSearchMode(false)
     setSearchAnchor(null)
+  }
+
+  // A page load on an account change can be refused ("Stay" at the leave prompt), so the next
+  // account must not inherit this one's search.
+  const { userId } = useAuth()
+  const [searchOwner, setSearchOwner] = useState(userId)
+  if (userId !== searchOwner) {
+    setSearchOwner(userId)
+    if (searchOwner !== undefined) clearSearch()
   }
 
   /**

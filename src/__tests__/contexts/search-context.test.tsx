@@ -4,6 +4,11 @@ import type { ReactNode } from 'react'
 
 const push = vi.fn()
 let pathname = '/objects'
+let currentUserId: string | undefined = 'user-a'
+
+vi.mock('@/contexts/auth-context', () => ({
+  useAuth: () => ({ userId: currentUserId }),
+}))
 
 vi.mock('next/navigation', () => ({
   usePathname: () => pathname,
@@ -29,6 +34,31 @@ const useBoth = () => ({
 beforeEach(() => {
   push.mockClear()
   pathname = '/objects'
+  currentUserId = 'user-a'
+})
+
+describe('a search across an account change', () => {
+  it('does not reach the next account when the page is not reloaded', () => {
+    const { result, rerender } = renderHook(useBoth, { wrapper })
+    act(() => result.current.search.executeAdvancedSearch('secret beton'))
+    expect(result.current.search.searchQuery).toBe('secret beton')
+
+    currentUserId = 'user-b'
+    rerender()
+
+    expect(result.current.search.searchQuery).toBe('')
+    expect(result.current.search.isSearchMode).toBe(false)
+    expect(result.current.objects).toBeNull()
+  })
+
+  it('keeps the search while the same account stays signed in', () => {
+    const { result, rerender } = renderHook(useBoth, { wrapper })
+    act(() => result.current.search.executeAdvancedSearch('secret beton'))
+
+    rerender()
+
+    expect(result.current.search.searchQuery).toBe('secret beton')
+  })
 })
 
 describe('the search a list receives', () => {
