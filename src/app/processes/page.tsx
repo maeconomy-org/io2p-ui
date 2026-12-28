@@ -26,7 +26,7 @@ import {
 import { DeleteConfirmationDialog } from '@/components/dialogs'
 import { ViewSelector } from '@/components/view-selector'
 import { useShownSearch } from '@/components/search-highlight'
-import { useProcesses } from '@/hooks/api/entities'
+import { PROCESS_DETAIL_READ, useProcesses } from '@/hooks/api/entities'
 import { useAuth, useListSearch } from '@/contexts'
 import { SearchFilterNote } from '@/components/global-search/search-filter-note'
 import {
@@ -112,7 +112,7 @@ export default function ProcessesPage() {
   const pickScope = usePageResetting(setScope, resetPage)
   const { useList, useRemove, useRestore, usePrefetchDetail } = useProcesses()
   // Warm the detail cache on hover so the sheet opens populated.
-  const prefetchDetail = usePrefetchDetail()
+  const prefetchDetail = usePrefetchDetail(PROCESS_DETAIL_READ)
   const removeMutation = useRemove()
   const restoreMutation = useRestore()
   const {

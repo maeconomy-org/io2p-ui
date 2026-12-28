@@ -8,7 +8,7 @@ import { Badge, Label } from '@/components/ui'
 import { IntegrityBadge } from '@/components/integrity/integrity-badge'
 import { canDelete, canEdit, sheetPermission } from '@/components/entity-list'
 import { useAuth } from '@/contexts/auth-context'
-import { useProcesses } from '@/hooks/api/entities'
+import { PROCESS_DETAIL_READ, useProcesses } from '@/hooks/api/entities'
 import type { EntityDraft } from '@/lib/entity'
 import { templatePresetToDraftProperties } from '@/lib/entity'
 import { anchor } from '@/constants'
@@ -57,10 +57,7 @@ export function ProcessSheet({
     dataUpdatedAt,
     isLoading,
     refetch,
-  } = processes.useGet(processId ?? undefined, {
-    enrichFiles: true,
-    includeDeleted: true,
-  })
+  } = processes.useGet(processId ?? undefined, PROCESS_DETAIL_READ)
   const loading = !isCreate && (isLoading || !latest)
 
   const [editing, setEditing] = useState(isCreate || initialEditing)
