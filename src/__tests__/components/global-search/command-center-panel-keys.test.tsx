@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+vi.mock('@/contexts/auth-context', () => ({
+  useAuth: () => ({ userId: 'u1' }),
+}))
 vi.mock('next-intl', () => ({
   useLocale: () => 'en',
   useFormatter: () => ({
@@ -293,7 +296,7 @@ describe('one arrow order over all rows', () => {
   })
 
   it('KB2 Enter on a recent search puts its text in the box', async () => {
-    localStorage.setItem('iom-recent-searches', JSON.stringify(['beton']))
+    localStorage.setItem('iom-recent-searches:u1', JSON.stringify(['beton']))
     const { user } = await setup()
     await user.keyboard('{ArrowDown}'.repeat(toSaved + 1))
     await user.keyboard('{Enter}')

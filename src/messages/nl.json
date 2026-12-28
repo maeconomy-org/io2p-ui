@@ -306,6 +306,7 @@
     "welcome": "Welkom bij {acronym}",
     "subtitle": "{name} - {description}",
     "loading": "Laden",
+    "signOutFailed": "Afmelden is mislukt. U bent nog aangemeld. Probeer het opnieuw.",
     "needHelp": "Hulp nodig met authenticatie?",
     "mtls": "mTLS-authenticatie",
     "tagline": "Volg, beheer en optimaliseer bouwmaterialen gedurende hun levenscyclus",

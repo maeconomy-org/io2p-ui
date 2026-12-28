@@ -58,6 +58,7 @@ vi.mock('@/contexts/auth-context', async () => {
         preferences: (data as { preferences?: Bag } | undefined)?.preferences,
         authLoading: isPending,
         isAuthenticated: true,
+        userId: 'u1',
       }
     },
   }
@@ -140,7 +141,7 @@ describe('CommandCenter saved searches', () => {
     expect(input()).toHaveFocus()
     expect(screen.queryByTestId('save-search-form')).toBeNull()
     expect(onOpenChange).not.toHaveBeenCalled()
-    expect(localStorage.getItem('iom-recent-searches')).toBeNull()
+    expect(localStorage.getItem('iom-recent-searches:u1')).toBeNull()
   })
 
   it('keeps Save off until the preferences have loaded', async () => {
@@ -315,7 +316,7 @@ describe('CommandCenter saved searches', () => {
   })
 
   it('lists the saved group above Recent, newest first', async () => {
-    localStorage.setItem('iom-recent-searches', JSON.stringify(['hout']))
+    localStorage.setItem('iom-recent-searches:u1', JSON.stringify(['hout']))
     server.search = {
       's-a': entry('Old', 'a', 1),
       's-b': entry('New', 'b', 2),

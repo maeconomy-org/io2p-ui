@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { usePathname } from 'next/navigation'
+import { toast } from 'sonner'
 import Link from 'next/link'
 import {
   Building2,
@@ -250,7 +251,9 @@ export function MobileMenu({ onSearchOpen }: MobileMenuProps) {
                 className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10"
                 onClick={() => {
                   setIsOpen(false)
-                  logout()
+                  void logout().then((signedOut) => {
+                    if (!signedOut) toast.error(t('auth.signOutFailed'))
+                  })
                 }}
               >
                 <LogOut className="h-4 w-4 mr-2" />

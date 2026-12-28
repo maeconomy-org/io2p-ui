@@ -166,12 +166,22 @@ export function useAuth() {
     clearCoreToken()
     queryClient.clear()
     clearPreferenceMirrors()
+    // `signOut` reports a refusal (429, 5xx) in `error` and does not throw. Leaving anyway would
+    // land on `/` still signed in, and the login page would send the user straight back.
+    let failure: unknown
     try {
-      await authClient.signOut()
+      failure = (await authClient.signOut())?.error
     } catch (err) {
-      logger.warn('logout_signout_failed', { err })
+      failure = err
+    }
+    if (failure) {
+      logger.warn('logout_signout_failed', { err: failure })
+      signingOut = false
+      void queryClient.invalidateQueries()
+      return false
     }
     window.location.assign('/')
+    return true
   }
 
   const handleEmailLogin = async (
@@ -291,6 +301,8 @@ export function AuthEffects() {
 
   const prevUserIdRef = useRef<string | undefined>(undefined)
   useEffect(() => {
+    // A session being read again reports no user for a moment; that is not a sign-out.
+    if (isPending) return
     const prev = prevUserIdRef.current
     if (prev && prev !== sessionUserId) {
       clearCoreToken()
@@ -299,6 +311,10 @@ export function AuthEffects() {
       // through `logout()`. Both are the shared-machine case: without this the
       // next person's first paint is the previous person's theme and views.
       clearPreferenceMirrors()
+      // Clearing the cache is not enough: open forms, search text, list rows kept by
+      // `keepPreviousData` and queued uploads of the first account live outside it. A new document
+      // is the one reset that leaves none of them behind, as `logout()` does.
+      window.location.assign('/')
     }
     prevUserIdRef.current = sessionUserId
     // The teardown is over the moment the session resolves to nobody. Leaving

@@ -154,5 +154,7 @@ export function clearPreferenceMirrors(): void {
   else deleteCookie(PREF_COOKIE_NAME)
   if (typeof localStorage !== 'undefined') {
     localStorage.removeItem(THEME_STORAGE_KEY)
+    // Object names of the last account; the key is the one `use-breadcrumb-trail` writes.
+    localStorage.removeItem('iom-breadcrumb-trail')
   }
 }

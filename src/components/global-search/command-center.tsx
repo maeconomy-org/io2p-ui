@@ -46,6 +46,8 @@ import {
   type SearchListType,
 } from './search-parser'
 import { FilterPanel, type FilterPanelHandle } from './filter-panel'
+import { readRecentSearches, saveRecentSearch } from './recent-searches'
+import { useAuth } from '@/contexts/auth-context'
 import type { PanelField } from './filter-panel-query'
 import { useDayText } from './use-day-text'
 import { useSearchGrammar } from './use-search-grammar'
@@ -106,28 +108,6 @@ const RANGED_PILLS: ReadonlySet<SearchFilter['type']> = new Set([
 ])
 
 const EMPTY_RECENT: string[] = []
-
-const getRecentSearches = (): string[] => {
-  if (typeof window === 'undefined') return []
-  try {
-    const stored = localStorage.getItem('iom-recent-searches')
-    return stored ? JSON.parse(stored) : []
-  } catch {
-    return []
-  }
-}
-
-const saveRecentSearch = (query: string) => {
-  if (typeof window === 'undefined' || !query.trim()) return
-  try {
-    const recent = getRecentSearches()
-    const filtered = recent.filter((s) => s !== query)
-    const updated = [query, ...filtered].slice(0, 5)
-    localStorage.setItem('iom-recent-searches', JSON.stringify(updated))
-  } catch {
-    // Ignore storage errors
-  }
-}
 
 export function CommandCenter({
   open,
@@ -270,7 +250,8 @@ export function CommandCenter({
   // behind the input it described. `getRecentSearches` is an SSR-safe localStorage read and the
   // list only renders while the dialog is open, so reading it here costs nothing and cannot be
   // stale after a search is saved.
-  const recentSearches = open ? getRecentSearches() : EMPTY_RECENT
+  const { userId } = useAuth()
+  const recentSearches = open ? readRecentSearches(userId) : EMPTY_RECENT
   const grammar = useSearchGrammar()
   const parsedSearch: ParsedSearch = React.useMemo(
     () => parseSearchQuery(inputValue, grammar),
@@ -406,7 +387,7 @@ export function CommandCenter({
       return
     }
 
-    saveRecentSearch(query)
+    saveRecentSearch(userId, query)
     onSearch?.(freshParsed)
     if (close) onOpenChange?.(false)
   }

@@ -306,6 +306,7 @@
     "welcome": "Welcome to {acronym}",
     "subtitle": "{name} - {description}",
     "loading": "Loading",
+    "signOutFailed": "Signing out failed. You are still signed in. Try again.",
     "needHelp": "Need help with authentication?",
     "mtls": "mTLS Authentication",
     "tagline": "Track, manage, and optimize building materials throughout their lifecycle",

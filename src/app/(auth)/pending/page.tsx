@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Clock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
 
 import { useAuth } from '@/contexts'
 import { Button, Card } from '@/components/ui'
@@ -18,6 +19,7 @@ const RECHECK_MS = 30_000
  */
 export default function PendingApprovalPage() {
   const t = useTranslations('auth.pending')
+  const tAuth = useTranslations('auth')
   const { userInfo, logout } = useAuth()
   const { refetch } = useSession()
   const [checking, setChecking] = useState(false)
@@ -63,7 +65,11 @@ export default function PendingApprovalPage() {
           type="button"
           variant="outline"
           className="w-full"
-          onClick={() => void logout()}
+          onClick={() =>
+            void logout().then((signedOut) => {
+              if (!signedOut) toast.error(tAuth('signOutFailed'))
+            })
+          }
           data-testid="auth-pending-sign-out"
         >
           {t('signOut')}

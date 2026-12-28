@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+vi.mock('@/contexts/auth-context', () => ({
+  useAuth: () => ({ userId: 'u1' }),
+}))
 vi.mock('next-intl', () => ({
   useLocale: () => 'en',
   // A day as YYYY-MM-DD in local time, so a test can name the day it picked.

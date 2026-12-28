@@ -2,6 +2,9 @@ import { describe, it, expect, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 
 vi.mock('@/hooks/api/leaves', () => ({ useUnits: () => ({ data: undefined }) }))
+vi.mock('@/contexts/auth-context', () => ({
+  useAuth: () => ({ userId: 'u1' }),
+}))
 vi.mock('next-intl', () => ({
   useFormatter: () => ({
     dateTime: (d: Date) => d.toISOString().slice(0, 10),
