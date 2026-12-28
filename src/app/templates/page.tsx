@@ -106,6 +106,7 @@ export default function TemplatesPage() {
   const filters = useEntityListFilters(resetPage)
   const pickScope = usePageResetting(setScope, resetPage)
   const pickOwner = usePageResetting(setOwner, resetPage)
+  const pickType = usePageResetting(setTypeFilter, resetPage)
 
   const {
     data: templatesPage,
@@ -186,7 +187,7 @@ export default function TemplatesPage() {
             <div className="flex items-center gap-2">
               <FilterMenu
                 sections={[
-                  templateTypeSection(t, typeFilter, setTypeFilter),
+                  templateTypeSection(t, typeFilter, pickType),
                   scopeSection(t, scope, pickScope, defaultScope),
                   ownerSection(t, owner, pickOwner),
                   deletedSection(
