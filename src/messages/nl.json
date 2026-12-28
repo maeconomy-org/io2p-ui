@@ -993,6 +993,12 @@
     "noTemplatesAction": "Maak een template"
   },
   "formulas": {
+    "tryOut": {
+      "title": "Probeer het",
+      "hint": "Vul voorbeeldwaarden in om te zien wat de node uitrekent. Er wordt niets opgeslagen.",
+      "result": "Resultaat:",
+      "needNumbers": "Vul voor elke variabele een getal in om een resultaat te zien."
+    },
     "title": "Formules",
     "name": "Naam",
     "expression": "Expressie",

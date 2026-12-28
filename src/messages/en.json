@@ -993,6 +993,12 @@
     "noTemplatesAction": "Create a template"
   },
   "formulas": {
+    "tryOut": {
+      "title": "Try it",
+      "hint": "Enter sample values to see what the node works out. Nothing is saved.",
+      "result": "Result:",
+      "needNumbers": "Enter a number for each variable to see a result."
+    },
     "title": "Formulas",
     "name": "Name",
     "expression": "Expression",
