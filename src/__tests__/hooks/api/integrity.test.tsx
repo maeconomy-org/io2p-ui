@@ -85,7 +85,7 @@ describe('useVerifyIntegrity', () => {
       remembered: true,
       trustedAgain: false,
     })
-    expect(client.objects.proof).toHaveBeenCalledWith('id-1')
+    expect(client.objects.proof.mock.calls[0]?.[0]).toBe('id-1')
     expect(client.processes.proof).not.toHaveBeenCalled()
     expect(
       JSON.parse(
@@ -97,7 +97,7 @@ describe('useVerifyIntegrity', () => {
 
   it('asks the process route for a process', async () => {
     await runVerify('process')
-    expect(client.processes.proof).toHaveBeenCalledWith('id-1')
+    expect(client.processes.proof.mock.calls[0]?.[0]).toBe('id-1')
     expect(client.objects.proof).not.toHaveBeenCalled()
   })
 
@@ -212,7 +212,7 @@ describe('useDownloadProof', () => {
     const proof = { status: 'checkpointed', checkpoint: CP, view: { a: 1 } }
     client.objects.proof.mockResolvedValue(proof)
     const result = await runDownload('object', { kind: 'state' })
-    expect(client.objects.proof).toHaveBeenCalledWith('id-1')
+    expect(client.objects.proof.mock.calls[0]?.[0]).toBe('id-1')
     expect(result.current.data).toBe('io2p-proof-node.test-id-1-cp4.json')
     const [name, text] = saveJsonFile.mock.calls[0] as [string, string]
     expect(name).toBe('io2p-proof-node.test-id-1-cp4.json')

@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import { useMutation } from '@tanstack/react-query'
+import type { Io2pClient, ReadOptions } from 'io2p-client'
 
 import { localPinStore } from '@/components/integrity/checkpoint-pin'
 import {
@@ -32,6 +33,17 @@ const nodeUrl = (): [url: string, page: string] => [
   window.location.origin,
 ]
 
+/**
+ * The state proof, asked for without file details. An older node adds file sizes and links to the
+ * proven data otherwise, so the proof no longer matches its own hash. The SDK sends `query` but
+ * does not declare it. Goes away once no supported node adds those details to a proof.
+ */
+function stateProof(client: Io2pClient, kind: IntegrityEntityKind, id: string) {
+  const options = { query: { enrichFiles: false } } as ReadOptions
+  const entities = kind === 'object' ? client.objects : client.processes
+  return entities.proof(id, options)
+}
+
 interface VerifyRequest {
   shown: ShownEntity
   trustAgain: boolean
@@ -54,14 +66,13 @@ export function useVerifyIntegrity(
       if (!globalThis.crypto?.subtle) throw new WebCryptoMissing()
       const { id } = request.shown
       const verify = await import('io2p-client/verify')
-      const entities = kind === 'object' ? client.objects : client.processes
       return checkIntegrity({
         kind,
         shown: request.shown,
         verify,
         trustAgain: request.trustAgain,
         pin: localPinStore(() => window.localStorage, ...nodeUrl()),
-        fetchProof: () => entities.proof(id),
+        fetchProof: () => stateProof(client, kind, id),
         fetchConsistency: (from, to) =>
           client.checkpoints.consistency(from, to),
         fetchCheckpointProof: (n, m) =>
@@ -95,7 +106,7 @@ export function useDownloadProof(kind: IntegrityEntityKind, id: string) {
       const entities = kind === 'object' ? client.objects : client.processes
       const download: ProofDownload =
         request.kind === 'state'
-          ? { kind: 'state', proof: await entities.proof(id) }
+          ? { kind: 'state', proof: await stateProof(client, kind, id) }
           : {
               kind: 'event',
               proof: await entities.versionProof(id, request.version),
