@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -66,6 +67,7 @@ export function useProcessForm(
   const { useCreate, useUpdate } = useProcesses()
   const createMutation = useCreate()
   const updateMutation = useUpdate()
+  const [isWriting, setIsWriting] = useState(false)
 
   const submit = form.handleSubmit(async (draft) => {
     // Name lives on the Details tab, and Radix unmounts an inactive tab along with the field's
@@ -129,6 +131,7 @@ export function useProcessForm(
     }
 
     let committed: ProcessDTO
+    setIsWriting(true)
     try {
       if (process) {
         const body = buildUpdateProcessBody(process, draft)
@@ -169,6 +172,8 @@ export function useProcessForm(
         message: t(message.key, message.values),
       })
       return
+    } finally {
+      setIsWriting(false)
     }
 
     // Flow-scoped, so a file picked inside an input attaches to THAT flow rather than to the
@@ -177,7 +182,7 @@ export function useProcessForm(
       uploadTasksFrom(resolveProcessUploadTargets(committed, draft))
     )
 
-    markSaved()
+    markSaved(draft)
     onSaved?.(committed.id)
   })
 
@@ -189,5 +194,7 @@ export function useProcessForm(
     submit,
     isEditing: !!process,
     isSubmitting: form.formState.isSubmitting,
+    /** The request is out: unlike `isSubmitting`, false while the form refuses its own fields. */
+    isWriting,
   }
 }

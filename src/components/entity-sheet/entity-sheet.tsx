@@ -98,6 +98,7 @@ export function EntitySheet({
     page,
     submit,
     isSubmitting,
+    isWriting,
   } = useEntityForm(latest, {
     readAt: dataUpdatedAt,
     defaultParentIds,
@@ -390,6 +391,7 @@ export function EntitySheet({
       // one change. Count the leaves instead.
       dirtyCount={countDirtyLeaves(dirtyFields)}
       saveError={errors.root?.save?.message}
+      isWriting={isWriting}
       onFiles={dropFiles}
       onSubmit={submit}
       onSaveDraft={isCreate ? saveAsDraft : undefined}

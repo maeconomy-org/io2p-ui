@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
+import { renderHook, act, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   PreconditionFailedError,
@@ -60,6 +60,55 @@ function template(over: Partial<TemplateDTO> = {}): TemplateDTO {
 
 describe('useTemplateForm', () => {
   beforeEach(() => vi.clearAllMocks())
+
+  it('keeps what was typed while the save ran as an unsaved change', async () => {
+    const loaded = template()
+    const { result } = renderHook(
+      () => {
+        const r = useTemplateForm(loaded)
+        void r.form.formState.isDirty
+        return r
+      },
+      { wrapper: makeWrapper() }
+    )
+    const type = (field: 'name' | 'description', text: string) =>
+      result.current.form.setValue(field, text, { shouldDirty: true })
+    templates.update.mockImplementation(async () => {
+      type('description', 'Late')
+      return template()
+    })
+    act(() => type('name', 'My edit'))
+    await act(async () => {
+      await result.current.submit()
+    })
+    expect(result.current.form.getValues('description')).toBe('Late')
+    expect(result.current.form.formState.isDirty).toBe(true)
+  })
+
+  it('says that it writes while the save runs', async () => {
+    let give: (value: TemplateDTO) => void = () => {}
+    templates.update.mockReturnValue(
+      new Promise((resolve) => {
+        give = resolve
+      })
+    )
+    const loaded = template()
+    const { result } = renderHook(() => useTemplateForm(loaded), {
+      wrapper: makeWrapper(),
+    })
+    act(() => result.current.form.setValue('name', 'My edit'))
+    expect(result.current.isWriting).toBe(false)
+    let saving: Promise<void> | undefined
+    act(() => {
+      saving = result.current.submit()
+    })
+    await waitFor(() => expect(result.current.isWriting).toBe(true))
+    await act(async () => {
+      give(template())
+      await saving
+    })
+    expect(result.current.isWriting).toBe(false)
+  })
 
   it('creates a template from an empty draft', async () => {
     templates.create.mockResolvedValue(template({ id: 'tpl-new' }))

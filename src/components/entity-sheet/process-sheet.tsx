@@ -69,6 +69,7 @@ export function ProcessSheet({
     page,
     submit,
     isSubmitting,
+    isWriting,
   } = useProcessForm(latest, {
     readAt: dataUpdatedAt,
     onSaved: () => {
@@ -306,6 +307,7 @@ export function ProcessSheet({
       isDirty={isDirty}
       dirtyCount={countDirtyLeaves(dirtyFields)}
       saveError={errors.root?.save?.message}
+      isWriting={isWriting}
       onFiles={dropFiles}
       onSubmit={submit}
       tabs={tabs}

@@ -51,6 +51,7 @@ function shell(props: Partial<React.ComponentProps<typeof EntitySheetShell>>) {
       dirtyCount={0}
       onFiles={vi.fn()}
       saveError={undefined}
+      isWriting={false}
       onSubmit={handlers.onSubmit}
       footer={(guardUnsaved) => (
         <>
@@ -83,6 +84,7 @@ function renderShell(
       dirtyCount={0}
       onFiles={vi.fn()}
       saveError={undefined}
+      isWriting={false}
       onSubmit={onSubmit}
       footer={(guardUnsaved) => (
         <>
@@ -182,6 +184,56 @@ describe('EntitySheetShell', () => {
 
     fireEvent.submit(form!)
     expect(onSubmit).toHaveBeenCalled()
+  })
+
+  describe('while the save is written', () => {
+    const fields: SheetTab[] = [
+      { ...TABS[0], content: <input aria-label="Load" /> },
+      TABS[1],
+    ]
+    const body = { tabs: fields, children: undefined }
+
+    it('takes no text and no files, and the tabs still open', () => {
+      const { rerender } = renderShell(body)
+      expect(screen.getByLabelText('Load')).toBeEnabled()
+      rerender(shell({ ...body, isWriting: true }))
+      expect(screen.getByLabelText('Load')).toBeDisabled()
+      expect(screen.getByTestId('sheet-dropzone')).toHaveAttribute(
+        'data-disabled',
+        'true'
+      )
+      fireEvent.mouseDown(screen.getByTestId('sheet-tab-files'))
+      expect(screen.getByText('files body')).toBeInTheDocument()
+    })
+
+    it('takes no text in the linear body', () => {
+      renderShell({ children: <input aria-label="Name" />, isWriting: true })
+      expect(screen.getByLabelText('Name')).toBeDisabled()
+    })
+
+    // A browser takes the focus off a control that becomes disabled; jsdom does not.
+    function writeFrom(control: HTMLElement, rerender: (ui: any) => void) {
+      control.focus()
+      fireEvent.submit(document.body.querySelector('form')!)
+      rerender(shell({ ...body, isWriting: true }))
+      control.blur()
+    }
+
+    it('gives the focus back to the control that had it', () => {
+      const { rerender } = renderShell(body)
+      const load = screen.getByLabelText('Load')
+      writeFrom(load, rerender)
+      rerender(shell(body))
+      expect(load).toHaveFocus()
+    })
+
+    it('leaves the focus where the user moved it', () => {
+      const { rerender } = renderShell(body)
+      writeFrom(screen.getByLabelText('Load'), rerender)
+      screen.getByText('Cancel').focus()
+      rerender(shell(body))
+      expect(screen.getByText('Cancel')).toHaveFocus()
+    })
   })
 
   describe('closing with unsaved work', () => {

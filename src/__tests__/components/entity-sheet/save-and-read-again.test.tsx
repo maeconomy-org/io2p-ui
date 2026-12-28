@@ -79,6 +79,58 @@ describe.each([
     return result
   }
 
+  it('says that it writes until the last answer, also for the read a new file needs', async () => {
+    const answers: ((value: object) => void)[] = []
+    const wait = () => new Promise((resolve) => answers.push(resolve))
+    const sheet = await open()
+    type(sheet, 'My edit')
+    act(() =>
+      sheet.current.form.setValue('files', [
+        { _localId: 'l1', kind: 'upload', blob: new File(['x'], 'plan.pdf') },
+      ])
+    )
+    resource.update.mockImplementation(wait)
+    resource.get.mockImplementation(wait)
+    expect(sheet.current.isWriting).toBe(false)
+    let saving: Promise<void> | undefined
+    act(() => {
+      saving = sheet.current.submit()
+    })
+    await waitFor(() => expect(answers).toHaveLength(1))
+    expect(sheet.current.isWriting).toBe(true)
+    await act(async () => answers[0](answer(4, 'My edit')))
+    await waitFor(() => expect(answers.length).toBeGreaterThan(1))
+    expect(sheet.current.isWriting).toBe(true)
+    resource.get.mockResolvedValue(answer(4, 'My edit'))
+    await act(async () => {
+      answers.forEach((give) => give(answer(4, 'My edit')))
+      await saving
+    })
+    expect(sheet.current.isWriting).toBe(false)
+  })
+
+  it('stops writing when it fails', async () => {
+    resource.update.mockRejectedValueOnce(new Error('down'))
+    const sheet = await open()
+    type(sheet, 'My edit')
+    await save(sheet)
+    expect(sheet.current.isWriting).toBe(false)
+  })
+
+  it('keeps what was typed while it ran as an unsaved change', async () => {
+    const sheet = await open()
+    type(sheet, 'My edit')
+    resource.update.mockImplementation(async () => {
+      sheet.current.form.setValue('description', 'Late', { shouldDirty: true })
+      return answer(4, 'My edit')
+    })
+    resource.get.mockResolvedValue(answer(4, 'My edit'))
+    await save(sheet)
+    await waitFor(() => expect(resource.get).toHaveBeenCalledTimes(2))
+    expect(sheet.current.form.getValues('description')).toBe('Late')
+    expect(sheet.current.page).toBe('draft')
+  })
+
   it('can be done again on the new version after a conflict', async () => {
     resource.update.mockRejectedValueOnce(
       new PreconditionFailedError({

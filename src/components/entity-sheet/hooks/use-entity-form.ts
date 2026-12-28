@@ -110,6 +110,7 @@ export function useEntityForm(
   // first render, so a double click sends the same key twice.
   const [createKey, setCreateKey] = useState(() => crypto.randomUUID())
   const updateMutation = useUpdate()
+  const [isWriting, setIsWriting] = useState(false)
 
   const submit = form.handleSubmit(async (draft) => {
     let committed: ObjectDTO
@@ -144,6 +145,7 @@ export function useEntityForm(
       return
     }
 
+    setIsWriting(true)
     try {
       if (entity) {
         const body = buildUpdateObjectBody(entity, draft)
@@ -197,6 +199,8 @@ export function useEntityForm(
         message: t(message.key, message.values),
       })
       return
+    } finally {
+      setIsWriting(false)
     }
 
     const knownParents = new Set((entity?.parents ?? []).map((p) => p.id))
@@ -210,7 +214,7 @@ export function useEntityForm(
     // later fails — which is why the queue surfaces per-file status and retry rather than a toast
     // that vanishes.
     pickedFiles.send(buildUploadTasks(committed, draft))
-    markSaved()
+    markSaved(draft)
     onSaved?.(committed.id, addedParents)
   })
 
@@ -224,6 +228,8 @@ export function useEntityForm(
     // RHF holds this true for the WHOLE async handler, so it covers the post-save upload phase too —
     // the mutation flags alone go false while bytes are still going up.
     isSubmitting: form.formState.isSubmitting,
+    /** The request is out: unlike `isSubmitting`, false while the form refuses its own fields. */
+    isWriting,
     reset: () => form.reset(),
   }
 }

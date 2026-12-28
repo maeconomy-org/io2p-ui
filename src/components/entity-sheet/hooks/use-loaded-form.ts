@@ -8,7 +8,7 @@ import {
   type PageState,
   type ShownEntity,
 } from '@/components/integrity/compare-shown'
-import type { EntityDraft } from '@/lib/entity'
+import { sameDraft, type EntityDraft } from '@/lib/entity'
 
 function pageState(isDirty: boolean, unloaded: boolean): PageState {
   if (isDirty) return 'draft'
@@ -84,8 +84,12 @@ export function useLoadedForm<T extends ShownEntity>({
     form,
     loaded: current ? latest : snapshot.entity,
     page: pageState(isDirty, saved !== null),
-    /** Call after a successful save: the form is the saved draft until the next read. */
-    markSaved: () => {
+    /**
+     * Call after a successful save: the form is the saved draft until the next read. A form that
+     * changed while the save ran stays an unsaved change, because the write did not hold that.
+     */
+    markSaved: (submitted: EntityDraft) => {
+      if (!sameDraft(submitted, form.getValues())) return
       if (isDirty) setSaved({ readAt })
       form.reset(form.getValues())
     },

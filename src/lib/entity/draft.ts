@@ -162,6 +162,14 @@ export interface EntityDraft {
   outputs?: DraftFlow[]
 }
 
+/**
+ * Whether a form still holds the draft it submitted. A picked file compares by its `_localId`,
+ * because its bytes do not serialize.
+ */
+export function sameDraft(submitted: EntityDraft, held: EntityDraft): boolean {
+  return JSON.stringify(submitted) === JSON.stringify(held)
+}
+
 // A pending upload (blob, no id yet).
 function isPendingUpload(f: DraftFile): boolean {
   return !!f.blob && !f.id

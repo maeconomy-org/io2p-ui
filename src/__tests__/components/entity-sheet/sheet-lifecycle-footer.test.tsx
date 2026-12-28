@@ -100,6 +100,18 @@ describe('SheetLifecycleFooter', () => {
       ).toHaveAttribute('type', 'button')
     })
 
+    // Cancel cannot take back a write that is on its way.
+    it('disables Cancel only while submitting', () => {
+      const cancel = () =>
+        screen.getByText('common.cancel').closest('button') as HTMLElement
+      const idle = renderFooter({ editing: true, isDirty: true })
+      expect(cancel()).toBeEnabled()
+      idle.unmount()
+
+      renderFooter({ editing: true, isDirty: true, isSubmitting: true })
+      expect(cancel()).toBeDisabled()
+    })
+
     it('disables Save while clean and while submitting', () => {
       const clean = renderFooter({ editing: true, isDirty: false })
       expect(clean.getByText('common.save').closest('button')).toBeDisabled()

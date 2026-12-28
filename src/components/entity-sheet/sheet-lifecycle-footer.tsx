@@ -145,6 +145,7 @@ export function SheetLifecycleFooter({
             type="button"
             variant="outline"
             className="flex-1"
+            disabled={isSubmitting}
             data-testid="sheet-cancel"
             onClick={onCancel}
           >

@@ -78,7 +78,7 @@ export function TemplateSheet({
   const templateType = template?.type ?? type
   const isProcess = templateType === 'process'
 
-  const { form, submit, isSubmitting } = useTemplateForm(template, {
+  const { form, submit, isSubmitting, isWriting } = useTemplateForm(template, {
     type: templateType,
     onSaved: () => {
       setEditing(false)
@@ -197,6 +197,7 @@ export function TemplateSheet({
       isDirty={isDirty}
       dirtyCount={countDirtyLeaves(dirtyFields)}
       saveError={errors.root?.save?.message}
+      isWriting={isWriting}
       onSubmit={submit}
       tabs={isCreate ? undefined : tabs}
       footer={(guardUnsaved) => (
