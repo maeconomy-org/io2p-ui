@@ -48,6 +48,9 @@ export interface IntegrityCheckDeps extends CheckpointTrustDeps {
   trustAgain?: boolean
 }
 
+/** Browsers offer Web Crypto only on HTTPS and localhost, and the check cannot hash without it. */
+export class WebCryptoMissing extends Error {}
+
 /** A history that differs is an alarm, so a second look at the node and the memory must agree. */
 export async function checkIntegrity(
   deps: IntegrityCheckDeps

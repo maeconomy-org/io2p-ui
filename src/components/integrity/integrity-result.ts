@@ -1,7 +1,7 @@
 import { iomStatus, isIntegrityMismatch } from '@/lib/io2p-errors'
 
 import type { PageState, ShownArea } from './compare-shown'
-import type { IntegrityCheck } from './verify-integrity'
+import { WebCryptoMissing, type IntegrityCheck } from './verify-integrity'
 
 /** `error`: nothing was checked, so it says nothing about the data. */
 export type ResultTone = 'good' | 'wait' | 'bad' | 'error'
@@ -32,6 +32,9 @@ export function proofErrorKind(error: unknown): 'mismatch' | 'busy' | 'error' {
 const ERROR_TONE = { mismatch: 'bad', busy: 'wait', error: 'error' } as const
 
 export function errorResult(error: unknown): IntegrityResult {
+  if (error instanceof WebCryptoMissing) {
+    return { tone: 'error', lines: [{ key: 'result.needsHttps' }] }
+  }
   const kind = proofErrorKind(error)
   return { tone: ERROR_TONE[kind], lines: [{ key: `result.${kind}` }] }
 }

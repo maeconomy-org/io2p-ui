@@ -16,6 +16,7 @@ import {
 import { nodeFileLabel } from '@/components/integrity/node-url'
 import {
   checkIntegrity,
+  WebCryptoMissing,
   type IntegrityCheck,
   type IntegrityEntityKind,
 } from '@/components/integrity/verify-integrity'
@@ -50,6 +51,7 @@ export function useVerifyIntegrity(
   const client = useIomClient()
   const mutation = useMutation<IntegrityCheck, Error, VerifyRequest>({
     mutationFn: async (request) => {
+      if (!globalThis.crypto?.subtle) throw new WebCryptoMissing()
       const { id } = request.shown
       const verify = await import('io2p-client/verify')
       const entities = kind === 'object' ? client.objects : client.processes

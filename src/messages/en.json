@@ -1971,7 +1971,7 @@
       "sealed": "Sealed",
       "checkpointed": "Recorded, not checked",
       "verified": "Verified",
-      "failed": "Check failed"
+      "failed": "Does not match"
     },
     "explain": {
       "pending": "Saved. This version is not in the event log yet.",
@@ -1982,7 +1982,7 @@
     "verify": "Verify",
     "result": {
       "mismatch": "The records of this node do not agree, so this data cannot be proven. Do not trust it.",
-      "busy": "A checkpoint is being written. Try again in a few seconds.",
+      "busy": "The node cannot give a proof now. It may be writing a checkpoint. Try again in a few seconds.",
       "verified": "Verified. The data of version {version} matches checkpoint {checkpoint}.",
       "verifiedNotDraft": "The saved version {version} matches checkpoint {checkpoint}. Your unsaved changes on this page are not checked.",
       "verifiedNotSave": "Version {version} matches checkpoint {checkpoint}. Your last save is not loaded on this page yet, and it is not checked.",
@@ -2001,7 +2001,10 @@
       "olderVersion": "This page shows version {shown}, but the proof is for the older version {proven}. The version on this page is not proven.",
       "dataDiffers": "The data on this page is not the data in the proof. Do not trust it. Different: {areas}.",
       "finishEditing": "Save or cancel your changes first. Then you can load the data again.",
-      "notRemembered": "But this browser cannot remember the checkpoint, because its storage is full or blocked. A later check cannot see a change in the history of the node.",
+      "notRemembered": "But this browser cannot remember the checkpoint, because its storage is full or blocked. A later check compares with an older checkpoint, or with none.",
+      "needsHttps": "The check works only on a page with HTTPS. Nothing is checked. Ask the person who runs this site.",
+      "reloaded": "The data is loaded again.",
+      "reloadFailed": "Could not load the data again. Try again.",
       "failed": {
         "not-checkpointed": "The node gave no proof for this data. It is not verified.",
         "malformed": "The proof from the node is not complete, or it has a wrong form. This data is not verified.",
@@ -2054,7 +2057,7 @@
       "notCheckpointed": "This version changed since you opened it. Reopen it and try again.",
       "replaced": "A newer version replaced this one. Only people who can edit this data can download the proof of an older version.",
       "mismatch": "The records of this node do not agree, so this data cannot be proven. Do not trust it. There is no proof to download.",
-      "busy": "A checkpoint is being written. Try again in a few seconds.",
+      "busy": "The node cannot give a proof now. It may be writing a checkpoint. Try again in a few seconds.",
       "error": "Could not download the proof. Try again."
     }
   }

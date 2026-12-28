@@ -25,7 +25,7 @@ import {
   errorResult,
   type IntegrityResult,
 } from './integrity-result'
-import { VerifyPanel } from './verify-panel'
+import { VerifyPanel, type Reload } from './verify-panel'
 
 type BadgeLook = IntegrityStatus | 'verified' | 'failed'
 
@@ -72,7 +72,7 @@ interface IntegrityBadgeProps {
   entity: ShownEntity
   integrity: EntityIntegrity
   /** Reads the entity again. */
-  onReload: () => Promise<unknown>
+  onReload: Reload
   page: PageState
 }
 
@@ -122,23 +122,22 @@ export function IntegrityBadge({
             })}
           </p>
         )}
+        <VerifyPanel
+          available={checkpointed}
+          result={checkpointed ? result : undefined}
+          isPending={verify.isPending}
+          onVerify={() => verify.run()}
+          onTrustAgain={() => verify.run({ trustAgain: true })}
+          onReload={onReload}
+          hasDraft={page === 'draft'}
+        />
         {checkpointed && (
-          <>
-            <VerifyPanel
-              result={result}
-              isPending={verify.isPending}
-              onVerify={() => verify.run()}
-              onTrustAgain={() => verify.run({ trustAgain: true })}
-              onReload={onReload}
-              hasDraft={page === 'draft'}
-            />
-            <DownloadPanel
-              key={entity.currentVersion}
-              kind={kind}
-              id={entity.id}
-              version={integrity.proven?.version}
-            />
-          </>
+          <DownloadPanel
+            key={entity.currentVersion}
+            kind={kind}
+            id={entity.id}
+            version={integrity.proven?.version}
+          />
         )}
       </PopoverContent>
     </Popover>

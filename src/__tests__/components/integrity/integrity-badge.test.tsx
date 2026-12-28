@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import {
+  cleanup,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { ApiError, ForbiddenError, ServiceUnavailableError } from 'io2p-client'
 
@@ -7,7 +13,10 @@ import type { VerifyFailure } from 'io2p-client/verify'
 
 import { ProofNotCheckpointed } from '@/components/integrity/download-proof'
 import { IntegrityBadge } from '@/components/integrity/integrity-badge'
-import type { IntegrityCheck } from '@/components/integrity/verify-integrity'
+import {
+  WebCryptoMissing,
+  type IntegrityCheck,
+} from '@/components/integrity/verify-integrity'
 import en from '@/messages/en.json'
 import nl from '@/messages/nl.json'
 
@@ -44,7 +53,7 @@ const MISMATCH = new ApiError(
 const BUSY = new ServiceUnavailableError(problem(503))
 
 const ENTITY = { id: 'obj-1', currentVersion: 3 } as Props['entity']
-const onReload = vi.fn(async () => {})
+const onReload = vi.fn(async () => ({ isError: false }))
 
 function badge(
   integrity: Props['integrity'],
@@ -182,7 +191,7 @@ describe('IntegrityBadge after a check', () => {
       [
         'a browser that cannot store the first checkpoint',
         { ...VERIFIED, remembered: false },
-        ['this browser cannot remember the checkpoint'],
+        ['A later check compares with an older checkpoint, or with none.'],
       ],
       [
         'a later checkpoint that confirms the check before',
@@ -233,7 +242,7 @@ describe('IntegrityBadge after a check', () => {
       verify.check = { outcome: 'history-differs', remembered, shown }
       open(CHECKPOINTED)
       expect(screen.getByTestId('integrity-result')).toHaveTextContent(text)
-      expect(badgeText()).toBe('Check failed')
+      expect(badgeText()).toBe('Does not match')
     }
   )
 
@@ -243,14 +252,14 @@ describe('IntegrityBadge after a check', () => {
     expect(screen.getByTestId('integrity-result')).toHaveTextContent(
       'The records of this node do not agree, so this data cannot be proven. Do not trust it.'
     )
-    expect(badgeText()).toBe('Check failed')
+    expect(badgeText()).toBe('Does not match')
   })
 
   it('asks to wait while a checkpoint is being written', () => {
     verify.error = BUSY
     open(CHECKPOINTED)
     expect(screen.getByTestId('integrity-result')).toHaveTextContent(
-      'A checkpoint is being written. Try again in a few seconds.'
+      'The node cannot give a proof now. It may be writing a checkpoint. Try again in a few seconds.'
     )
     expect(badgeText()).toBe('Recorded, not checked')
   })
@@ -287,7 +296,7 @@ describe('IntegrityBadge after a check', () => {
     expect(screen.getByTestId('integrity-result')).toHaveTextContent(
       'Do not trust it. Different: name and inputs.'
     )
-    expect(badgeText()).toBe('Check failed')
+    expect(badgeText()).toBe('Does not match')
   })
 
   it.each([
@@ -376,7 +385,71 @@ describe('IntegrityBadge after a check', () => {
     verify.error = BUSY
     rerender(badge({ ...CHECKPOINTED }))
     expect(screen.getByRole('status')).toBe(region)
-    expect(region).toHaveTextContent('A checkpoint is being written.')
+    expect(region).toHaveTextContent('The node cannot give a proof now.')
+  })
+
+  it('names the real buttons in Dutch', () => {
+    verify.check = { outcome: 'other-version', shown: 3, proven: 4 }
+    open(CHECKPOINTED, 'nl', 'draft')
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Sla uw wijzigingen eerst op of annuleer ze.'
+    )
+    verify.check = undefined
+    cleanup()
+    open(CHECKPOINTED, 'nl')
+    expect(
+      screen.getByText(/Kies Verifiëren om deze versie in uw browser/)
+    ).toBeVisible()
+  })
+
+  it('says that the check needs HTTPS', () => {
+    verify.error = new WebCryptoMissing()
+    open(CHECKPOINTED)
+    expect(screen.getByTestId('integrity-result')).toHaveTextContent(
+      /works only on a page with HTTPS/
+    )
+    expect(badgeText()).toBe('Recorded, not checked')
+  })
+
+  it.each([
+    ['en', false, 'The data is loaded again.'],
+    ['nl', false, 'De gegevens zijn opnieuw geladen.'],
+    ['en', true, 'Could not load the data again. Try again.'],
+    ['nl', true, 'De gegevens konden niet opnieuw worden geladen.'],
+  ] as const)(
+    'announces in %s how a reload ended (failed: %s)',
+    async (locale, isError, text) => {
+      onReload.mockResolvedValueOnce({ isError })
+      verify.check = { outcome: 'other-version', shown: 3, proven: 4 }
+      open(CHECKPOINTED, locale)
+      const region = screen.getByRole('status')
+      expect(region).not.toHaveTextContent(text)
+      fireEvent.click(screen.getByTestId('integrity-reload'))
+      await waitFor(() => expect(region).toHaveTextContent(text))
+      expect(screen.getByTestId('integrity-reloaded')).toHaveTextContent(text)
+      expect(screen.getByTestId('integrity-reload')).toBeEnabled()
+
+      fireEvent.click(screen.getByTestId('integrity-verify'))
+      expect(region).not.toHaveTextContent(text)
+    }
+  )
+
+  it('announces a reload also when the new version is in no checkpoint', async () => {
+    verify.check = { outcome: 'other-version', shown: 3, proven: 4 }
+    const { rerender } = render(badge(CHECKPOINTED))
+    fireEvent.click(screen.getByTestId('integrity-badge'))
+    const region = screen.getByRole('status')
+    onReload.mockImplementationOnce(async () => {
+      verify.check = undefined
+      rerender(badge({ status: 'pending' }))
+      return { isError: false }
+    })
+    fireEvent.click(screen.getByTestId('integrity-reload'))
+    await waitFor(() =>
+      expect(region).toHaveTextContent('The data is loaded again.')
+    )
+    expect(region).toBeInTheDocument()
+    expect(screen.queryByTestId('integrity-verify')).toBeNull()
   })
 })
 
@@ -469,7 +542,7 @@ describe('IntegrityBadge downloads', () => {
     [new ProofNotCheckpointed(), /changed since you opened it/],
     [new ForbiddenError(problem(403)), /Only people who can edit this data/],
     [MISMATCH, /The records of this node do not agree.* no proof to download/],
-    [BUSY, /A checkpoint is being written/],
+    [BUSY, /The node cannot give a proof now/],
     [new ApiError(problem(500)), /Could not download the proof/],
   ])('explains a failed download: %s', (error, text) => {
     Object.assign(download, { isError: true, error })

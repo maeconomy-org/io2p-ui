@@ -36,6 +36,7 @@ vi.mock('@/components/integrity/download-proof', async (importOriginal) => ({
 }))
 
 import { ProofNotCheckpointed } from '@/components/integrity/download-proof'
+import { WebCryptoMissing } from '@/components/integrity/verify-integrity'
 import { useDownloadProof, useVerifyIntegrity } from '@/hooks/api/integrity'
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -170,6 +171,17 @@ describe('useVerifyIntegrity', () => {
     expect(result.current.isPending).toBe(false)
     await act(async () => answer(proof('object')))
     expect(result.current.check).toBeUndefined()
+  })
+
+  it('asks the node for nothing when the browser has no Web Crypto', async () => {
+    vi.stubGlobal('crypto', {})
+    try {
+      const result = await runVerify('object')
+      expect(result.current.error).toBeInstanceOf(WebCryptoMissing)
+      expect(client.objects.proof).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('reports a failed fetch as an error and pins nothing', async () => {
