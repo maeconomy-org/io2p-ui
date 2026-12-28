@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import type { ObjectDTO } from 'io2p-client'
 
 const CP = { n: 4, treeSize: 50, logRoot: 'aa', stateRoot: 'bb' }
 
@@ -43,8 +44,15 @@ function wrapper({ children }: { children: ReactNode }) {
   )
 }
 
+const shown = (over: object = {}) =>
+  ({ id: 'id-1', currentVersion: 3, name: 'Wall', ...over }) as ObjectDTO
+const proof = (entityType: 'object' | 'process') => ({
+  record: { entityType, version: 3 },
+  view: { name: 'Wall' },
+})
+
 async function runVerify(kind: 'object' | 'process') {
-  const { result } = renderHook(() => useVerifyIntegrity(kind, 'id-1'), {
+  const { result } = renderHook(() => useVerifyIntegrity(kind, shown()), {
     wrapper,
   })
   act(() => result.current.run())
@@ -59,8 +67,8 @@ describe('useVerifyIntegrity', () => {
     vi.clearAllMocks()
     localStorage.clear()
     config.current = { coreBaseUrl: 'https://node.test' }
-    client.objects.proof.mockResolvedValue({})
-    client.processes.proof.mockResolvedValue({})
+    client.objects.proof.mockResolvedValue(proof('object'))
+    client.processes.proof.mockResolvedValue(proof('process'))
   })
 
   it('proves an object and pins its checkpoint under the core origin', async () => {
@@ -98,14 +106,45 @@ describe('useVerifyIntegrity', () => {
     client.objects.proof.mockReturnValue(
       new Promise((resolve) => (answer = resolve))
     )
-    const { result } = renderHook(() => useVerifyIntegrity('object', 'id-1'), {
+    const { result } = renderHook(() => useVerifyIntegrity('object', shown()), {
       wrapper,
     })
     act(() => result.current.run())
     await waitFor(() => expect(result.current.isPending).toBe(true))
-    await act(async () => answer({}))
+    await act(async () => answer(proof('object')))
     await waitFor(() => expect(result.current.check).toBeDefined())
     expect(result.current.isPending).toBe(false)
+  })
+
+  it('keeps the result for the same data and drops it when the data changes', async () => {
+    const { result, rerender } = renderHook(
+      ({ entity }) => useVerifyIntegrity('object', entity),
+      { wrapper, initialProps: { entity: shown() } }
+    )
+    act(() => result.current.run())
+    await waitFor(() => expect(result.current.check).toBeDefined())
+    rerender({ entity: shown() })
+    expect(result.current.check).toBeDefined()
+    rerender({ entity: shown({ name: 'Other' }) })
+    expect(result.current.check).toBeUndefined()
+    expect(result.current.error).toBeNull()
+  })
+
+  it('drops a check that is in flight when the data changes', async () => {
+    let answer: (value: object) => void = () => {}
+    client.objects.proof.mockReturnValue(
+      new Promise((resolve) => (answer = resolve))
+    )
+    const { result, rerender } = renderHook(
+      ({ entity }) => useVerifyIntegrity('object', entity),
+      { wrapper, initialProps: { entity: shown() } }
+    )
+    act(() => result.current.run())
+    await waitFor(() => expect(result.current.isPending).toBe(true))
+    rerender({ entity: shown({ currentVersion: 4 }) })
+    expect(result.current.isPending).toBe(false)
+    await act(async () => answer(proof('object')))
+    expect(result.current.check).toBeUndefined()
   })
 
   it('reports a failed fetch as an error and pins nothing', async () => {

@@ -1,8 +1,13 @@
 'use client'
 
+import { useMemo } from 'react'
 import { useMutation } from '@tanstack/react-query'
 
 import { localPinStore } from '@/components/integrity/checkpoint-pin'
+import {
+  shownPrint,
+  type ShownEntity,
+} from '@/components/integrity/compare-shown'
 import {
   proofFile,
   saveJsonFile,
@@ -11,25 +16,40 @@ import {
 import {
   checkIntegrity,
   type IntegrityCheck,
+  type IntegrityEntityKind,
 } from '@/components/integrity/verify-integrity'
 import { getCachedConfig } from '@/constants/client'
 import { useIomClient } from '@/lib/io2p'
 import { logger } from '@/lib/observability/logger'
 
-export type IntegrityEntityKind = 'object' | 'process'
+export type { IntegrityEntityKind }
+
+interface VerifyRequest {
+  shown: ShownEntity
+  print: string
+}
 
 /**
- * "Verify" on an object or process: fetches the proofs and checks them in the browser. The
- * verify code (and its CBOR encoder) loads on the first click, not with the sheet.
+ * "Verify" on an object or process: fetches the proofs and checks them, and the data on screen, in
+ * the browser. The verify code (and its CBOR encoder) loads on the first click, not with the sheet.
+ *
+ * A result belongs to the data it checked: when `shown` changes, the result and a check in flight
+ * are gone.
  */
-export function useVerifyIntegrity(kind: IntegrityEntityKind, id: string) {
+export function useVerifyIntegrity(
+  kind: IntegrityEntityKind,
+  shown: ShownEntity
+) {
   const client = useIomClient()
-  const mutation = useMutation<IntegrityCheck>({
-    mutationFn: async () => {
+  const print = useMemo(() => shownPrint(shown), [shown])
+  const mutation = useMutation<IntegrityCheck, Error, VerifyRequest>({
+    mutationFn: async (request) => {
+      const { id } = request.shown
       const verify = await import('io2p-client/verify')
       const entities = kind === 'object' ? client.objects : client.processes
       return checkIntegrity({
-        entityId: id,
+        kind,
+        shown: request.shown,
         verify,
         pin: localPinStore(
           window.localStorage,
@@ -44,11 +64,12 @@ export function useVerifyIntegrity(kind: IntegrityEntityKind, id: string) {
     },
     onError: (err) => logger.warn('integrity_verify_failed', { err, kind }),
   })
+  const current = mutation.variables?.print === print
   return {
-    run: () => mutation.mutate(),
-    isPending: mutation.isPending,
-    check: mutation.data,
-    error: mutation.error,
+    run: () => mutation.mutate({ shown, print }),
+    isPending: current && mutation.isPending,
+    check: current ? mutation.data : undefined,
+    error: current ? mutation.error : null,
   }
 }
 

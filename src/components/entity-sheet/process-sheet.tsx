@@ -50,10 +50,14 @@ export function ProcessSheet({
   const isCreate = !processId
 
   const processes = useProcesses()
-  const { data: process, isLoading } = processes.useGet(
-    processId ?? undefined,
-    { enrichFiles: true, includeDeleted: true }
-  )
+  const {
+    data: process,
+    isLoading,
+    refetch,
+  } = processes.useGet(processId ?? undefined, {
+    enrichFiles: true,
+    includeDeleted: true,
+  })
   const loading = !isCreate && (isLoading || !process)
 
   const [editing, setEditing] = useState(isCreate || initialEditing)
@@ -282,10 +286,11 @@ export function ProcessSheet({
       status={
         process?.integrity && (
           <IntegrityBadge
-            key={process.currentVersion}
             kind="process"
-            id={process.id}
+            entity={process}
             integrity={process.integrity}
+            onReload={refetch}
+            editing={editing}
           />
         )
       }

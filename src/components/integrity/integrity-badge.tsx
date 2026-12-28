@@ -18,6 +18,7 @@ import {
 } from '@/hooks/api/integrity'
 import { Badge, Popover, PopoverContent, PopoverTrigger } from '@/components/ui'
 
+import type { ShownEntity } from './compare-shown'
 import { DownloadPanel } from './download-panel'
 import {
   checkResult,
@@ -67,17 +68,24 @@ function badgeLook(
 
 interface IntegrityBadgeProps {
   kind: IntegrityEntityKind
-  id: string
+  /** The entity on screen: a check compares the proven data with exactly this. */
+  entity: ShownEntity
   integrity: EntityIntegrity
+  /** Reads the entity again. */
+  onReload: () => Promise<unknown>
+  editing?: boolean
 }
 
-/**
- * The integrity status of the version on screen. Remount it (`key`) when the version changes:
- * a verify result belongs to the version it checked.
- */
-export function IntegrityBadge({ kind, id, integrity }: IntegrityBadgeProps) {
+/** The integrity status of the version on screen, and the check of it. */
+export function IntegrityBadge({
+  kind,
+  entity,
+  integrity,
+  onReload,
+  editing,
+}: IntegrityBadgeProps) {
   const t = useTranslations('integrity')
-  const verify = useVerifyIntegrity(kind, id)
+  const verify = useVerifyIntegrity(kind, entity)
   const result = verify.error
     ? errorResult(verify.error)
     : verify.check && checkResult(verify.check)
@@ -119,10 +127,13 @@ export function IntegrityBadge({ kind, id, integrity }: IntegrityBadgeProps) {
               result={result}
               isPending={verify.isPending}
               onVerify={verify.run}
+              onReload={onReload}
+              editing={editing}
             />
             <DownloadPanel
+              key={entity.currentVersion}
               kind={kind}
-              id={id}
+              id={entity.id}
               version={integrity.proven?.version}
             />
           </>

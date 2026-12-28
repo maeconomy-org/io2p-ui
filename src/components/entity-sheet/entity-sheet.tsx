@@ -69,10 +69,11 @@ export function EntitySheet({
   const objects = useObjects()
   const { userId } = useAuth()
   // OBJECT_DETAIL_READ, not a literal: the hover prefetch keys on these exact options.
-  const { data: entity, isLoading } = objects.useGet(
-    entityId ?? undefined,
-    OBJECT_DETAIL_READ
-  )
+  const {
+    data: entity,
+    isLoading,
+    refetch,
+  } = objects.useGet(entityId ?? undefined, OBJECT_DETAIL_READ)
   const loading = !isCreate && (isLoading || !entity)
 
   const [editing, setEditing] = useState(isCreate)
@@ -365,10 +366,11 @@ export function EntitySheet({
       status={
         entity?.integrity && (
           <IntegrityBadge
-            key={entity.currentVersion}
             kind="object"
-            id={entity.id}
+            entity={entity}
             integrity={entity.integrity}
+            onReload={refetch}
+            editing={editing}
           />
         )
       }

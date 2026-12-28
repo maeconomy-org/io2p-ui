@@ -1986,9 +1986,36 @@
       "pinned": "Geverifieerd tegen controlepunt {checkpoint}. Dit is de eerste controle in deze browser, dus die vertrouwt dit controlepunt nu.",
       "verified": "Geverifieerd tegen controlepunt {checkpoint}. Het komt overeen met of bouwt voort op het controlepunt dat deze browser vertrouwt.",
       "statePending": "Het logboek van controlepunt {checkpoint} bouwt voort op het vertrouwde. De toestand is bewezen na het volgende controlepunt.",
-      "notCheckpointed": "Deze versie is gewijzigd sinds u ze opende. Open ze opnieuw en probeer het nog eens.",
+      "notCheckpointed": "Deze gegevens zijn gewijzigd nadat u ze opende. De nieuwste versie staat nog niet in een controlepunt.",
+      "newerVersion": "Deze gegevens zijn gewijzigd nadat u ze opende. U ziet versie {shown}, en het bewijs is voor versie {proven}.",
+      "olderVersion": "Deze pagina toont versie {shown}, maar het bewijs is voor de oudere versie {proven}. De versie op deze pagina is niet bewezen.",
+      "dataDiffers": "De gegevens op deze pagina zijn niet de gegevens in het bewijs. Vertrouw ze niet. Verschillend: {areas}.",
+      "finishEditing": "Bewaar of annuleer eerst uw wijzigingen. Daarna kunt u de gegevens opnieuw laden.",
       "failed": "Verificatie mislukt ({reason}). Vertrouw deze gegevens niet.",
       "error": "Het bewijs kon niet worden geladen. Probeer het opnieuw."
+    },
+    "reload": "Gegevens opnieuw laden",
+    "area": {
+      "name": "naam",
+      "description": "beschrijving",
+      "address": "adres",
+      "parents": "bovenliggende objecten",
+      "cover": "omslagafbeelding",
+      "properties": "eigenschappen",
+      "files": "bestanden",
+      "inputs": "invoer",
+      "outputs": "uitvoer",
+      "history": "auteur, datums of verwijdering"
+    },
+    "notChecked": {
+      "title": "Wat Verifiëren niet controleert",
+      "draft": "Uw niet-opgeslagen wijzigingen",
+      "totals": "Totalen en aantallen",
+      "numbers": "Getallen en eenheden die uit een waarde zijn gelezen, en waarschuwingen over een formule",
+      "names": "Namen van mensen en namen van gekoppelde objecten",
+      "files": "Voorbeelden en de inhoud van bestanden, en de naam van een bestand dat is toegevoegd voordat het logboek namen bewaarde",
+      "access": "Wie deze gegevens kan zien of bewerken",
+      "relations": "Lijsten van andere objecten en processen die deze gegevens gebruiken"
     },
     "download": {
       "state": "Bewijs downloaden",

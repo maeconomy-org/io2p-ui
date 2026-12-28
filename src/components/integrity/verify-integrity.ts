@@ -7,16 +7,32 @@ import type {
 import type * as Verify from 'io2p-client/verify'
 
 import type { PinStore } from './checkpoint-pin'
+import {
+  shownDifferences,
+  type ShownArea,
+  type ShownEntity,
+} from './compare-shown'
 
-export type IntegrityCheck =
+export type IntegrityEntityKind = 'object' | 'process'
+
+type CheckpointCheck =
   | { outcome: 'verified'; checkpoint: CheckpointDTO; firstUse: boolean }
   /** The log extends the pin, but the newest state root has no covering checkpoint yet. */
   | { outcome: 'state-pending'; checkpoint: CheckpointDTO }
-  | { outcome: 'not-checkpointed' }
   | { outcome: 'failed'; reason: Verify.VerifyFailure }
 
+export type IntegrityCheck =
+  | CheckpointCheck
+  | { outcome: 'not-checkpointed' }
+  /** The proof is good, but for another version than the one on screen. */
+  | { outcome: 'other-version'; shown: number; proven: number }
+  /** The proof is good and for this version, but it holds other data than the screen. */
+  | { outcome: 'data-differs'; areas: ShownArea[] }
+
 export interface IntegrityCheckDeps {
-  entityId: string
+  kind: IntegrityEntityKind
+  /** The entity as the user sees it: the answer of the detail read, not a new download. */
+  shown: ShownEntity
   verify: Pick<
     typeof Verify,
     | 'verifyEntityProof'
@@ -31,24 +47,44 @@ export interface IntegrityCheckDeps {
   fetchCheckpointProof: (n: number, m: number) => Promise<EventProofDTO>
 }
 
-/**
- * The first check pins the node's checkpoint (trust on first use). A later checkpoint moves the
- * pin only once its log extends the pin and its state root is proven.
- */
+/** Checks the proof, then the checkpoint behind it, then the screen against the proven data. */
 export async function checkIntegrity(
   deps: IntegrityCheckDeps
 ): Promise<IntegrityCheck> {
-  const { verify, pin } = deps
-  const entity = await verify.verifyEntityProof(
-    deps.entityId,
-    await deps.fetchProof()
-  )
+  const { shown, verify } = deps
+  const proof = await deps.fetchProof()
+  const entity = await verify.verifyEntityProof(shown.id, proof)
   if (!entity.ok) {
     return entity.reason === 'not-checkpointed'
       ? { outcome: 'not-checkpointed' }
       : { outcome: 'failed', reason: entity.reason }
   }
-  const current = entity.checkpoint
+  if (proof.record?.entityType !== deps.kind) {
+    return { outcome: 'failed', reason: 'wrong-entity' }
+  }
+  const checkpoint = await checkCheckpoint(deps, entity.checkpoint)
+  if (checkpoint.outcome === 'failed') return checkpoint
+
+  if (proof.record.version !== shown.currentVersion) {
+    return {
+      outcome: 'other-version',
+      shown: shown.currentVersion,
+      proven: proof.record.version,
+    }
+  }
+  const areas = shownDifferences(shown, proof.view ?? {})
+  return areas.length > 0 ? { outcome: 'data-differs', areas } : checkpoint
+}
+
+/**
+ * The first check pins the node's checkpoint (trust on first use). A later checkpoint moves the
+ * pin only once its log extends the pin and its state root is proven.
+ */
+async function checkCheckpoint(
+  deps: IntegrityCheckDeps,
+  current: CheckpointDTO
+): Promise<CheckpointCheck> {
+  const { verify, pin } = deps
   const pinned = pin.read()
 
   if (!pinned) {

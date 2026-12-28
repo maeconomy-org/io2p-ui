@@ -4,6 +4,7 @@ import type {
   ConsistencyProofDTO,
   EntityProofDTO,
   EventProofDTO,
+  ObjectDTO,
 } from 'io2p-client'
 
 import {
@@ -39,7 +40,12 @@ function memoryPin(initial?: CheckpointDTO): PinStore & {
   }
 }
 
-const PROOF = { status: 'checkpointed' } as EntityProofDTO
+const PROOF = {
+  status: 'checkpointed',
+  record: { entityType: 'object', version: 3 },
+  view: { name: 'Wall' },
+} as unknown as EntityProofDTO
+const SHOWN = { id: 'obj-1', currentVersion: 3, name: 'Wall' } as ObjectDTO
 const CONSISTENCY = { kind: 'consistency' } as unknown as ConsistencyProofDTO
 const CP_PROOF = { kind: 'checkpoint' } as unknown as EventProofDTO
 
@@ -67,7 +73,8 @@ function deps(
     ...over,
   }
   const d = {
-    entityId: 'obj-1',
+    kind: 'object' as const,
+    shown: SHOWN,
     verify,
     pin: over.pin ?? memoryPin(),
     fetchProof: vi.fn(async () => PROOF),

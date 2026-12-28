@@ -6,6 +6,8 @@ import type {
   ConsistencyProofDTO,
   EntityProofDTO,
   EventProofDTO,
+  ObjectDTO,
+  ProcessDTO,
 } from 'io2p-client'
 
 import { checkIntegrity } from '@/components/integrity/verify-integrity'
@@ -18,9 +20,16 @@ const consistency = captured.consistency as unknown as ConsistencyProofDTO
 const checkpoint1 = captured.checkpoints['1']
 const checkpoint2 = captured.checkpoints['2']
 
-function run(proof: EntityProofDTO) {
+const shown = {
+  id: captured.objectId,
+  currentVersion: 4,
+  ...captured.objectProof.view,
+} as ObjectDTO
+
+function run(proof: EntityProofDTO, entity: ObjectDTO = shown) {
   return checkIntegrity({
-    entityId: captured.objectId,
+    kind: 'object',
+    shown: entity,
     verify,
     pin: localPinStore(localStorage, 'https://node'),
     fetchProof: async () => proof,
@@ -67,6 +76,51 @@ describe('checkIntegrity with real proofs', () => {
       reason: 'view-mismatch',
     })
     expect(localPinStore(localStorage, 'https://node').read()).toBeUndefined()
+  })
+
+  it('names what the page shows but the good proof does not hold', async () => {
+    expect(await run(objectProof, { ...shown, name: 'Changed' })).toEqual({
+      outcome: 'data-differs',
+      areas: ['name'],
+    })
+  })
+
+  it('does not verify a version that the proof is not for', async () => {
+    expect(await run(objectProof, { ...shown, currentVersion: 3 })).toEqual({
+      outcome: 'other-version',
+      shown: 3,
+      proven: 4,
+    })
+  })
+
+  it('verifies a process, and a deleted object, as they are shown', async () => {
+    const check = (
+      kind: 'object' | 'process',
+      proof: typeof captured.processProof | typeof captured.deletedProof,
+      id: string
+    ) =>
+      checkIntegrity({
+        kind,
+        shown: { id, currentVersion: 3, ...proof.view } as
+          ObjectDTO | ProcessDTO,
+        verify,
+        pin: localPinStore(localStorage, `https://${id}`),
+        fetchProof: async () => proof as unknown as EntityProofDTO,
+        fetchConsistency: async () => consistency,
+        fetchCheckpointProof: async () =>
+          ({ status: 'sealed' }) as EventProofDTO,
+      })
+    const { processProof, processId, deletedProof, deletedId } = captured
+    expect(await check('process', processProof, processId)).toMatchObject({
+      outcome: 'verified',
+    })
+    expect(await check('object', deletedProof, deletedId)).toMatchObject({
+      outcome: 'verified',
+    })
+    expect(await check('object', processProof, processId)).toEqual({
+      outcome: 'failed',
+      reason: 'wrong-entity',
+    })
   })
 
   it('fails when a pinned checkpoint 1 is not a prefix of the log', async () => {

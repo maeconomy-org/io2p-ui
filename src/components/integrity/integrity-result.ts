@@ -1,5 +1,6 @@
 import { iomStatus, isIntegrityMismatch } from '@/lib/io2p-errors'
 
+import type { ShownArea } from './compare-shown'
 import type { IntegrityCheck } from './verify-integrity'
 
 /** `error`: nothing was checked, so it says nothing about the data. */
@@ -8,11 +9,15 @@ export type ResultTone = 'good' | 'wait' | 'bad' | 'error'
 export interface ResultLine {
   key: `result.${string}`
   values?: Record<string, string | number>
+  /** Named in the text as `{areas}`. */
+  areas?: ShownArea[]
 }
 
 export interface IntegrityResult {
   tone: ResultTone
   line: ResultLine
+  /** A new read of the data can settle it. */
+  reload?: boolean
 }
 
 /** Why no proof arrived. `busy` is normal for a few seconds in every checkpoint interval. */
@@ -47,7 +52,29 @@ export function checkResult(check: IntegrityCheck): IntegrityResult {
         },
       }
     case 'not-checkpointed':
-      return { tone: 'wait', line: { key: 'result.notCheckpointed' } }
+      return {
+        tone: 'wait',
+        line: { key: 'result.notCheckpointed' },
+        reload: true,
+      }
+    case 'other-version':
+      return {
+        tone: 'wait',
+        line: {
+          key:
+            check.proven > check.shown
+              ? 'result.newerVersion'
+              : 'result.olderVersion',
+          values: { shown: check.shown, proven: check.proven },
+        },
+        reload: true,
+      }
+    case 'data-differs':
+      return {
+        tone: 'bad',
+        line: { key: 'result.dataDiffers', areas: check.areas },
+        reload: true,
+      }
     case 'failed':
       return {
         tone: 'bad',

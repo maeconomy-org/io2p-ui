@@ -41,7 +41,14 @@ const MISMATCH = new ApiError(
 )
 const BUSY = new ServiceUnavailableError(problem(503))
 
-function badge(integrity: Props['integrity'], locale: 'en' | 'nl' = 'en') {
+const ENTITY = { id: 'obj-1', currentVersion: 3 } as Props['entity']
+const onReload = vi.fn(async () => {})
+
+function badge(
+  integrity: Props['integrity'],
+  locale: 'en' | 'nl' = 'en',
+  editing = false
+) {
   return (
     <NextIntlClientProvider
       locale={locale}
@@ -50,13 +57,23 @@ function badge(integrity: Props['integrity'], locale: 'en' | 'nl' = 'en') {
         throw error
       }}
     >
-      <IntegrityBadge kind="object" id="obj-1" integrity={integrity} />
+      <IntegrityBadge
+        kind="object"
+        entity={ENTITY}
+        integrity={integrity}
+        onReload={onReload}
+        editing={editing}
+      />
     </NextIntlClientProvider>
   )
 }
 
-function open(integrity: Props['integrity'], locale?: 'en' | 'nl') {
-  render(badge(integrity, locale))
+function open(
+  integrity: Props['integrity'],
+  locale?: 'en' | 'nl',
+  editing?: boolean
+) {
+  render(badge(integrity, locale, editing))
   fireEvent.click(screen.getByTestId('integrity-badge'))
 }
 
@@ -148,6 +165,58 @@ describe('IntegrityBadge after a check', () => {
       'Could not load the proof. Try again.'
     )
     expect(badgeText()).toBe('Recorded, not checked')
+  })
+
+  it('names the parts that are not in the proof', () => {
+    verify.check = { outcome: 'data-differs', areas: ['name', 'inputs'] }
+    open(CHECKPOINTED)
+    expect(screen.getByTestId('integrity-result')).toHaveTextContent(
+      'Do not trust it. Different: name and inputs.'
+    )
+    expect(badgeText()).toBe('Check failed')
+  })
+
+  it.each([
+    [5, /You see version 3, and the proof is for version 5/],
+    [2, /The version on this page is not proven/],
+  ])('says that the proof is for version %i', (proven, text) => {
+    verify.check = { outcome: 'other-version', shown: 3, proven }
+    open(CHECKPOINTED)
+    expect(screen.getByTestId('integrity-result')).toHaveTextContent(text)
+    expect(badgeText()).toBe('Recorded, not checked')
+  })
+
+  it('offers to load changed data again', () => {
+    verify.check = { outcome: 'other-version', shown: 3, proven: 4 }
+    open(CHECKPOINTED)
+    fireEvent.click(screen.getByRole('button', { name: 'Load the data again' }))
+    expect(onReload).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('integrity-reload')).toBeDisabled()
+  })
+
+  it('does not reload over a draft', () => {
+    verify.check = { outcome: 'other-version', shown: 3, proven: 4 }
+    open(CHECKPOINTED, 'en', true)
+    expect(screen.queryByTestId('integrity-reload')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Save or cancel your changes first.'
+    )
+  })
+
+  it('lists what is not checked one click away', () => {
+    open(CHECKPOINTED)
+    expect(screen.queryByText('Totals and counts')).not.toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'What Verify does not check' })
+    )
+    expect(screen.getByText('Totals and counts')).toBeInTheDocument()
+    expect(screen.queryByText('Your unsaved changes')).not.toBeInTheDocument()
+  })
+
+  it('adds the draft to that list in edit mode', () => {
+    open(CHECKPOINTED, 'en', true)
+    fireEvent.click(screen.getByTestId('integrity-not-checked'))
+    expect(screen.getByText('Your unsaved changes')).toBeInTheDocument()
   })
 
   it('announces the result in a region that was there before it', () => {

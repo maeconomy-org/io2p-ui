@@ -1986,9 +1986,36 @@
       "pinned": "Verified against checkpoint {checkpoint}. This is the first check in this browser, so it now trusts that checkpoint.",
       "verified": "Verified against checkpoint {checkpoint}. It matches or extends the checkpoint this browser trusts.",
       "statePending": "The log of checkpoint {checkpoint} extends the trusted one. Its state is proven after the next checkpoint.",
-      "notCheckpointed": "This version changed since you opened it. Reopen it and try again.",
+      "notCheckpointed": "This data changed after you opened it. No checkpoint holds the newest version yet.",
+      "newerVersion": "This data changed after you opened it. You see version {shown}, and the proof is for version {proven}.",
+      "olderVersion": "This page shows version {shown}, but the proof is for the older version {proven}. The version on this page is not proven.",
+      "dataDiffers": "The data on this page is not the data in the proof. Do not trust it. Different: {areas}.",
+      "finishEditing": "Save or cancel your changes first. Then you can load the data again.",
       "failed": "Verification failed ({reason}). Do not trust this data.",
       "error": "Could not load the proof. Try again."
+    },
+    "reload": "Load the data again",
+    "area": {
+      "name": "name",
+      "description": "description",
+      "address": "address",
+      "parents": "parents",
+      "cover": "cover image",
+      "properties": "properties",
+      "files": "files",
+      "inputs": "inputs",
+      "outputs": "outputs",
+      "history": "author, dates or deletion"
+    },
+    "notChecked": {
+      "title": "What Verify does not check",
+      "draft": "Your unsaved changes",
+      "totals": "Totals and counts",
+      "numbers": "Numbers and units that are read from a value, and warnings about a formula",
+      "names": "Names of people, and names of linked objects",
+      "files": "Previews and the content of files, and the name of a file that was added before the log kept names",
+      "access": "Who can see or edit this data",
+      "relations": "Lists of other objects and processes that use this data"
     },
     "download": {
       "state": "Download proof",
