@@ -87,10 +87,15 @@ export function useLoadedForm<T extends ShownEntity>({
     /**
      * Call after a successful save: the form is the saved draft until the next read. A form that
      * changed while the save ran stays an unsaved change, because the write did not hold that.
+     * With nothing sent to the node there is no new read to wait for.
      */
-    markSaved: (submitted: EntityDraft) => {
+    markSaved: (submitted: EntityDraft, { sent }: { sent: boolean }) => {
       if (!sameDraft(submitted, form.getValues())) return
-      if (isDirty) setSaved({ readAt })
+      if (!sent) {
+        form.reset()
+        return
+      }
+      setSaved({ readAt })
       form.reset(form.getValues())
     },
   }

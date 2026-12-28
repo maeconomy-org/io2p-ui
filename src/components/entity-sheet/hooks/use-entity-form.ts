@@ -115,6 +115,7 @@ export function useEntityForm(
 
   const submit = form.handleSubmit(async (draft) => {
     let committed: ObjectDTO
+    let wrote = !entity
 
     /**
      * Repeated here even though the input carries the same rule: Name lives on the Details tab, and
@@ -156,6 +157,7 @@ export function useEntityForm(
             body,
             options: { ifMatch: entity.currentVersion },
           })
+          wrote = true
         }
         // Uploads need the committed tree (new value/property ids) to resolve their targets.
         committed = pickedFiles.hasUnsent(draft)
@@ -214,8 +216,8 @@ export function useEntityForm(
     // each one refetches the entity as it lands. That does mean Save can succeed while an upload
     // later fails — which is why the queue surfaces per-file status and retry rather than a toast
     // that vanishes.
-    pickedFiles.send(buildUploadTasks(committed, draft))
-    markSaved(draft)
+    const uploads = pickedFiles.send(buildUploadTasks(committed, draft))
+    markSaved(draft, { sent: wrote || uploads })
     onSaved?.(committed.id, addedParents)
   })
 

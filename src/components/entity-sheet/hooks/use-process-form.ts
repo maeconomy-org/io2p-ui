@@ -136,6 +136,7 @@ export function useProcessForm(
     }
 
     let committed: ProcessDTO
+    let wrote = !process
     setIsWriting(true)
     try {
       if (process) {
@@ -146,6 +147,7 @@ export function useProcessForm(
             body,
             options: { ifMatch: process.currentVersion },
           })
+          wrote = true
         }
         committed = pickedFiles.hasUnsent(draft)
           ? await client.processes.get(process.id)
@@ -183,11 +185,11 @@ export function useProcessForm(
 
     // Flow-scoped, so a file picked inside an input attaches to THAT flow rather than to the
     // process — io2p narrows the target with `flow: {direction, flowId}`.
-    pickedFiles.send(
+    const uploads = pickedFiles.send(
       uploadTasksFrom(resolveProcessUploadTargets(committed, draft))
     )
 
-    markSaved(draft)
+    markSaved(draft, { sent: wrote || uploads })
     onSaved?.(committed.id)
   })
 

@@ -10,10 +10,11 @@ const node = vi.hoisted(() => {
   const resource = () => ({ get: vi.fn(), update: vi.fn() })
   return { objects: resource(), processes: resource() }
 })
+const enqueue = vi.fn()
 
 vi.mock('@/lib/io2p', () => ({ useIomClient: () => node }))
 vi.mock('@/contexts/upload-queue-context', () => ({
-  useOptionalUploadQueue: () => null,
+  useOptionalUploadQueue: () => ({ enqueue }),
 }))
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
@@ -160,6 +161,41 @@ describe.each([
       { name: 'Second' },
       { ifMatch: 4 }
     )
+  })
+
+  it('with nothing to write leaves the page as it was loaded', async () => {
+    const sheet = await open()
+    act(() =>
+      sheet.current.form.setValue('description', '', { shouldDirty: true })
+    )
+    expect(sheet.current.page).toBe('draft')
+    await save(sheet)
+    expect(resource.update).not.toHaveBeenCalled()
+    expect(sheet.current.page).toBe('loaded')
+    expect(sheet.current.form.getValues('description')).toBeNull()
+  })
+
+  it('with only a file still waits for the read that shows it', async () => {
+    resource.get.mockResolvedValue(answer(3, 'Wall'))
+    const sheet = await open()
+    act(() =>
+      sheet.current.form.setValue(
+        'files',
+        [{ _localId: 'l1', kind: 'upload', blob: new File(['x'], 'plan.pdf') }],
+        { shouldDirty: true }
+      )
+    )
+    await save(sheet)
+    expect(enqueue).toHaveBeenCalledTimes(1)
+    expect(sheet.current.page).toBe('unloaded')
+
+    // Nothing to write a second time, and the first one is still not on the page.
+    act(() =>
+      sheet.current.form.setValue('description', '', { shouldDirty: true })
+    )
+    await save(sheet)
+    expect(sheet.current.page).toBe('unloaded')
+    expect(sheet.current.form.getValues('files')).toHaveLength(1)
   })
 
   it('ends when the read after it fails, and says so', async () => {
