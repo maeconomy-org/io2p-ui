@@ -47,9 +47,10 @@ async function runVerify(kind: 'object' | 'process') {
   const { result } = renderHook(() => useVerifyIntegrity(kind, 'id-1'), {
     wrapper,
   })
-  act(() => result.current.mutate())
-  await waitFor(() => expect(result.current.isIdle).toBe(false))
-  await waitFor(() => expect(result.current.isPending).toBe(false))
+  act(() => result.current.run())
+  await waitFor(() =>
+    expect(result.current.check ?? result.current.error).toBeTruthy()
+  )
   return result
 }
 
@@ -64,7 +65,7 @@ describe('useVerifyIntegrity', () => {
 
   it('proves an object and pins its checkpoint under the core origin', async () => {
     const result = await runVerify('object')
-    expect(result.current.data).toEqual({
+    expect(result.current.check).toEqual({
       outcome: 'verified',
       checkpoint: CP,
       firstUse: true,
@@ -100,16 +101,17 @@ describe('useVerifyIntegrity', () => {
     const { result } = renderHook(() => useVerifyIntegrity('object', 'id-1'), {
       wrapper,
     })
-    act(() => result.current.mutate())
+    act(() => result.current.run())
     await waitFor(() => expect(result.current.isPending).toBe(true))
     await act(async () => answer({}))
-    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    await waitFor(() => expect(result.current.check).toBeDefined())
+    expect(result.current.isPending).toBe(false)
   })
 
   it('reports a failed fetch as an error and pins nothing', async () => {
     client.objects.proof.mockRejectedValue(new Error('503'))
     const result = await runVerify('object')
-    expect(result.current.isError).toBe(true)
+    expect(result.current.error).toEqual(new Error('503'))
     expect(localStorage.length).toBe(0)
   })
 })

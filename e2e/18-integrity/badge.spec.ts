@@ -19,6 +19,9 @@ import {
  */
 const CHECKPOINT_WAIT_MS = Number(process.env.E2E_CHECKPOINT_WAIT_MS || 360_000)
 
+/** The badge of a checkpointed version before anybody pressed Verify. */
+const RECORDED = 'Recorded, not checked'
+
 const NAME = `e2e-${Date.now()}-integrity`
 const PROCESS = `${NAME}-process`
 
@@ -34,10 +37,10 @@ async function openSheet(page: Page) {
 async function expectVerifyOnlyWhenCheckpointed(page: Page) {
   const badge = page.getByTestId('integrity-badge')
   await expect(badge).toHaveAccessibleName(
-    /^Integrity: (Pending|Sealed|Checkpointed)$/
+    /^Integrity: (Pending|Sealed|Recorded, not checked)$/
   )
   const checkpointed = (await badge.getAttribute('aria-label'))?.endsWith(
-    'Checkpointed'
+    RECORDED
   )
   await badge.click()
   await expect(page.getByTestId('integrity-verify')).toHaveCount(
@@ -67,7 +70,7 @@ async function waitForCheckpointed(page: Page): Promise<void> {
     await openSheet(page)
     const badge = page.getByTestId('integrity-badge')
     await expect(badge).toBeVisible()
-    if ((await badge.getAttribute('aria-label'))?.includes('Checkpointed')) {
+    if ((await badge.getAttribute('aria-label'))?.includes(RECORDED)) {
       return
     }
     await page.keyboard.press('Escape')

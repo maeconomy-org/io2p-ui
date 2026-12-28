@@ -1969,16 +1969,20 @@
     "status": {
       "pending": "In behandeling",
       "sealed": "Verzegeld",
-      "checkpointed": "Gecontroleerd"
+      "checkpointed": "Vastgelegd, niet gecontroleerd",
+      "verified": "Geverifieerd",
+      "failed": "Controle mislukt"
     },
     "explain": {
       "pending": "Opgeslagen. Deze versie staat nog niet in het gebeurtenislogboek.",
       "sealed": "Deze versie staat in het gebeurtenislogboek. Ze wacht op het volgende controlepunt.",
-      "checkpointed": "Een controlepunt bewijst precies deze versie. Verifiëren controleert het bewijs in uw browser."
+      "checkpointed": "Deze versie is vastgelegd in een controlepunt. Ze is nog niet gecontroleerd. Verifiëren controleert ze in uw browser."
     },
-    "proven": "Versie {version} is bewezen door controlepunt {checkpoint}.",
+    "recorded": "Versie {version} is vastgelegd in controlepunt {checkpoint}.",
     "verify": "Verifiëren",
     "result": {
+      "mismatch": "Deze gegevens komen niet overeen met het logboek. Vertrouw ze niet.",
+      "busy": "Er wordt een controlepunt geschreven. Probeer het over een paar seconden opnieuw.",
       "pinned": "Geverifieerd tegen controlepunt {checkpoint}. Dit is de eerste controle in deze browser, dus die vertrouwt dit controlepunt nu.",
       "verified": "Geverifieerd tegen controlepunt {checkpoint}. Het komt overeen met of bouwt voort op het controlepunt dat deze browser vertrouwt.",
       "statePending": "Het logboek van controlepunt {checkpoint} bouwt voort op het vertrouwde. De toestand is bewezen na het volgende controlepunt.",
@@ -1991,6 +1995,9 @@
       "event": "Gebeurtenisbewijs v{version}",
       "note": "Voor een externe verificateur. Het bestand bevat de gegevens van deze entiteit, en het gebeurtenisbewijs ook de id's van de mensen die de wijziging maakten. Deel het alleen met iemand die die mag zien.",
       "notCheckpointed": "Deze versie is gewijzigd sinds u ze opende. Open ze opnieuw en probeer het nog eens.",
+      "replaced": "Een nieuwere versie heeft deze vervangen. Alleen wie deze gegevens mag bewerken, kan het bewijs van een oudere versie downloaden.",
+      "mismatch": "Deze gegevens komen niet overeen met het logboek. Vertrouw ze niet. Er is geen bewijs om te downloaden.",
+      "busy": "Er wordt een controlepunt geschreven. Probeer het over een paar seconden opnieuw.",
       "error": "Het bewijs kon niet worden gedownload. Probeer het opnieuw."
     }
   }

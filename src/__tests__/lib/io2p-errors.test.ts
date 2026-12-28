@@ -15,6 +15,7 @@ import {
   iomStatus,
   isCallerAbort,
   isIdempotencyKeyReused,
+  isIntegrityMismatch,
   isCallerCancelled,
   isMintInterrupted,
   isUnreadable,
@@ -317,6 +318,25 @@ describe('cancellation checks stay in one place', () => {
         /isCallerAbort\(/
       )
     }
+  })
+})
+
+describe('isIntegrityMismatch', () => {
+  const mismatch = {
+    type: 'urn:io2p:problem:integrity-mismatch',
+    title: 'Internal Server Error',
+    status: 500,
+  }
+
+  it('recognises the type on an SDK error and on a plain object', () => {
+    expect(isIntegrityMismatch(new ApiError(mismatch))).toBe(true)
+    expect(isIntegrityMismatch({ ...mismatch })).toBe(true)
+  })
+
+  it('is false for a plain 500 and for no error', () => {
+    expect(isIntegrityMismatch(new ApiError(problem(500)))).toBe(false)
+    expect(isIntegrityMismatch(new Error('x'))).toBe(false)
+    expect(isIntegrityMismatch(null)).toBe(false)
   })
 })
 

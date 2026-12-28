@@ -164,14 +164,22 @@ export function wasErrorReported(error: unknown): boolean {
 // may already have gone through, so saving again could make a second copy.
 export const IDEMPOTENCY_KEY_REUSED = 'urn:io2p:problem:idempotency-key-reused'
 
-// By shape as well as `instanceof`, for the same dual-module-copy reason as `iomStatus`.
+/** The data the node stores does not hash to what its own log recorded. */
+export const INTEGRITY_MISMATCH = 'urn:io2p:problem:integrity-mismatch'
+
+// By shape, for the same dual-module-copy reason as `iomStatus`.
+function problemType(error: unknown): unknown {
+  return (error as { type?: unknown } | null | undefined)?.type
+}
+
 export function isIdempotencyKeyReused(error: unknown): boolean {
-  if (iomStatus(error) !== 422) return false
-  const type =
-    error instanceof ApiError
-      ? error.type
-      : (error as { type?: unknown } | null)?.type
-  return type === IDEMPOTENCY_KEY_REUSED
+  return (
+    iomStatus(error) === 422 && problemType(error) === IDEMPOTENCY_KEY_REUSED
+  )
+}
+
+export function isIntegrityMismatch(error: unknown): boolean {
+  return problemType(error) === INTEGRITY_MISMATCH
 }
 
 // surfacing wherever it names what to fix: 422 for a business rule, 400 for a schema one. The

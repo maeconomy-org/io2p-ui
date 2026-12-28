@@ -14,6 +14,7 @@ import {
 } from '@/components/integrity/verify-integrity'
 import { getCachedConfig } from '@/constants/client'
 import { useIomClient } from '@/lib/io2p'
+import { logger } from '@/lib/observability/logger'
 
 export type IntegrityEntityKind = 'object' | 'process'
 
@@ -23,7 +24,7 @@ export type IntegrityEntityKind = 'object' | 'process'
  */
 export function useVerifyIntegrity(kind: IntegrityEntityKind, id: string) {
   const client = useIomClient()
-  return useMutation<IntegrityCheck>({
+  const mutation = useMutation<IntegrityCheck>({
     mutationFn: async () => {
       const verify = await import('io2p-client/verify')
       const entities = kind === 'object' ? client.objects : client.processes
@@ -41,7 +42,14 @@ export function useVerifyIntegrity(kind: IntegrityEntityKind, id: string) {
           client.checkpoints.proof(n, { checkpoint: m }),
       })
     },
+    onError: (err) => logger.warn('integrity_verify_failed', { err, kind }),
   })
+  return {
+    run: () => mutation.mutate(),
+    isPending: mutation.isPending,
+    check: mutation.data,
+    error: mutation.error,
+  }
 }
 
 export type ProofRequest =

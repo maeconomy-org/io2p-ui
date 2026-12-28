@@ -1,27 +1,26 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { ApiError, ForbiddenError, ServiceUnavailableError } from 'io2p-client'
 
+import { ProofNotCheckpointed } from '@/components/integrity/download-proof'
 import { IntegrityBadge } from '@/components/integrity/integrity-badge'
 import type { IntegrityCheck } from '@/components/integrity/verify-integrity'
+import en from '@/messages/en.json'
+import nl from '@/messages/nl.json'
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string, values?: Record<string, unknown>) =>
-    values ? `${key}:${JSON.stringify(values)}` : key,
-}))
-
-const mutate = vi.fn()
-const hook = {
-  mutate,
+const verify = {
+  run: vi.fn(),
   isPending: false,
-  isError: false,
-  data: undefined as IntegrityCheck | undefined,
+  check: undefined as IntegrityCheck | undefined,
+  error: null as unknown,
 }
-const useVerifyIntegrity = vi.fn((..._args: unknown[]) => hook)
+const useVerifyIntegrity = vi.fn((..._args: unknown[]) => verify)
 const download = {
   mutate: vi.fn(),
   isPending: false,
   isError: false,
-  error: null as Error | null,
+  error: null as unknown,
   variables: undefined as { kind: string } | undefined,
 }
 const useDownloadProof = vi.fn((..._args: unknown[]) => download)
@@ -30,93 +29,142 @@ vi.mock('@/hooks/api/integrity', () => ({
   useDownloadProof: (...args: unknown[]) => useDownloadProof(...args),
 }))
 
-function open(
-  integrity: React.ComponentProps<typeof IntegrityBadge>['integrity']
-) {
-  render(<IntegrityBadge kind="object" id="obj-1" integrity={integrity} />)
+type Props = React.ComponentProps<typeof IntegrityBadge>
+
+const problem = (status: number, type = 'about:blank') => ({
+  type,
+  title: 'Error',
+  status,
+})
+const MISMATCH = new ApiError(
+  problem(500, 'urn:io2p:problem:integrity-mismatch')
+)
+const BUSY = new ServiceUnavailableError(problem(503))
+
+function badge(integrity: Props['integrity'], locale: 'en' | 'nl' = 'en') {
+  return (
+    <NextIntlClientProvider
+      locale={locale}
+      messages={locale === 'nl' ? nl : en}
+      onError={(error) => {
+        throw error
+      }}
+    >
+      <IntegrityBadge kind="object" id="obj-1" integrity={integrity} />
+    </NextIntlClientProvider>
+  )
+}
+
+function open(integrity: Props['integrity'], locale?: 'en' | 'nl') {
+  render(badge(integrity, locale))
   fireEvent.click(screen.getByTestId('integrity-badge'))
 }
 
-describe('IntegrityBadge', () => {
-  beforeEach(() => {
-    Object.assign(hook, { isPending: false, isError: false, data: undefined })
-    mutate.mockReset()
-    useVerifyIntegrity.mockClear()
-    Object.assign(download, { isPending: false, isError: false, error: null })
-    download.mutate.mockReset()
-    useDownloadProof.mockClear()
-  })
+const CHECKPOINTED = {
+  status: 'checkpointed',
+  proven: { version: 3, checkpoint: 5 },
+} as const
 
-  it.each(['pending', 'sealed', 'checkpointed'] as const)(
-    'shows the %s status',
-    (status) => {
-      render(<IntegrityBadge kind="object" id="obj-1" integrity={{ status }} />)
-      expect(screen.getByTestId('integrity-badge')).toHaveTextContent(
-        `status.${status}`
-      )
-    }
-  )
+beforeEach(() => {
+  vi.clearAllMocks()
+  Object.assign(verify, { isPending: false, check: undefined, error: null })
+  Object.assign(download, { isPending: false, isError: false, error: null })
+})
 
-  it('offers Verify only for a checkpointed version', () => {
-    open({ status: 'sealed', proven: { version: 2, checkpoint: 4 } })
-    expect(screen.getByText('explain.sealed')).toBeInTheDocument()
-    expect(
-      screen.getByText('proven:{"version":2,"checkpoint":4}')
-    ).toBeInTheDocument()
-    expect(screen.queryByTestId('integrity-verify')).not.toBeInTheDocument()
-    expect(useVerifyIntegrity).not.toHaveBeenCalled()
-  })
-
-  it('runs the check for this entity on Verify', () => {
-    open({ status: 'checkpointed', proven: { version: 3, checkpoint: 5 } })
-    fireEvent.click(screen.getByTestId('integrity-verify'))
-    expect(useVerifyIntegrity).toHaveBeenCalledWith('object', 'obj-1')
-    expect(mutate).toHaveBeenCalledTimes(1)
-  })
-
+describe('IntegrityBadge at rest', () => {
   it.each([
-    [
-      { outcome: 'verified', checkpoint: { n: 5 }, firstUse: true },
-      'result.pinned:{"checkpoint":5}',
-    ],
-    [
-      { outcome: 'verified', checkpoint: { n: 5 }, firstUse: false },
-      'result.verified:{"checkpoint":5}',
-    ],
-    [
-      { outcome: 'state-pending', checkpoint: { n: 5 } },
-      'result.statePending:{"checkpoint":5}',
-    ],
-    [{ outcome: 'not-checkpointed' }, 'result.notCheckpointed'],
-    [
-      { outcome: 'failed', reason: 'proof-mismatch' },
-      'result.failed:{"reason":"proof-mismatch"}',
-    ],
-  ])('shows the result %j', (data, text) => {
-    hook.data = data as IntegrityCheck
-    open({ status: 'checkpointed' })
-    expect(screen.getByTestId('integrity-result')).toHaveTextContent(text)
+    ['pending', 'Pending'],
+    ['sealed', 'Sealed'],
+    ['checkpointed', 'Recorded, not checked'],
+  ] as const)('says what is known for %s', (status, label) => {
+    render(badge({ status }))
+    expect(
+      screen.getByRole('button', { name: `Integrity: ${label}` })
+    ).toHaveTextContent(label)
   })
 
-  it('shows a load error', () => {
-    hook.isError = true
-    open({ status: 'checkpointed' })
-    expect(screen.getByTestId('integrity-result')).toHaveTextContent(
-      'result.error'
+  it('does not call a recorded version checked in Dutch', () => {
+    render(badge({ status: 'checkpointed' }, 'nl'))
+    expect(screen.getByTestId('integrity-badge')).toHaveTextContent(
+      'Vastgelegd, niet gecontroleerd'
     )
   })
 
-  it('offers the downloads only for a checkpointed version', () => {
+  it('offers Verify and the downloads only for a checkpointed version', () => {
     open({ status: 'sealed', proven: { version: 2, checkpoint: 4 } })
+    expect(
+      screen.getByText('Version 2 is recorded in checkpoint 4.')
+    ).toBeInTheDocument()
+    expect(screen.queryByTestId('integrity-verify')).not.toBeInTheDocument()
     expect(
       screen.queryByTestId('integrity-download-state')
     ).not.toBeInTheDocument()
-    expect(useDownloadProof).not.toHaveBeenCalled()
   })
 
+  it('says that a checkpointed version is not checked until Verify runs', () => {
+    open(CHECKPOINTED)
+    expect(screen.getByText(/It is not checked yet/)).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('integrity-verify'))
+    expect(verify.run).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('IntegrityBadge after a check', () => {
+  const badgeText = () => screen.getByTestId('integrity-badge').textContent
+
+  it('says Verified only after a good check', () => {
+    verify.check = {
+      outcome: 'verified',
+      checkpoint: { n: 5, treeSize: 1, logRoot: 'a', stateRoot: 'b' },
+      firstUse: false,
+    }
+    open(CHECKPOINTED)
+    expect(badgeText()).toBe('Verified')
+    expect(screen.queryByText(/It is not checked yet/)).not.toBeInTheDocument()
+  })
+
+  it('says that changed data must not be trusted', () => {
+    verify.error = MISMATCH
+    open(CHECKPOINTED)
+    expect(screen.getByTestId('integrity-result')).toHaveTextContent(
+      'This data does not match the log. Do not trust it.'
+    )
+    expect(badgeText()).toBe('Check failed')
+  })
+
+  it('asks to wait while a checkpoint is being written', () => {
+    verify.error = BUSY
+    open(CHECKPOINTED)
+    expect(screen.getByTestId('integrity-result')).toHaveTextContent(
+      'A checkpoint is being written. Try again in a few seconds.'
+    )
+    expect(badgeText()).toBe('Recorded, not checked')
+  })
+
+  it('does not blame the data when the proof did not load', () => {
+    verify.error = new ApiError(problem(500))
+    open(CHECKPOINTED)
+    expect(screen.getByTestId('integrity-result')).toHaveTextContent(
+      'Could not load the proof. Try again.'
+    )
+    expect(badgeText()).toBe('Recorded, not checked')
+  })
+
+  it('announces the result in a region that was there before it', () => {
+    const { rerender } = render(badge(CHECKPOINTED))
+    fireEvent.click(screen.getByTestId('integrity-badge'))
+    const region = screen.getByRole('status')
+    expect(region).toBeEmptyDOMElement()
+    verify.error = BUSY
+    rerender(badge({ ...CHECKPOINTED }))
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region).toHaveTextContent('A checkpoint is being written.')
+  })
+})
+
+describe('IntegrityBadge downloads', () => {
   it('downloads the state proof and the event proof of the version on screen', () => {
-    open({ status: 'checkpointed', proven: { version: 3, checkpoint: 5 } })
-    expect(screen.getByText('note')).toBeInTheDocument()
+    open(CHECKPOINTED)
     fireEvent.click(screen.getByTestId('integrity-download-state'))
     fireEvent.click(screen.getByTestId('integrity-download-event'))
     expect(useDownloadProof).toHaveBeenCalledWith('object', 'obj-1')
@@ -134,23 +182,17 @@ describe('IntegrityBadge', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('tells a changed version apart from a failed download', async () => {
-    const { ProofNotCheckpointed } =
-      await import('@/components/integrity/download-proof')
-    download.isError = true
-    download.error = new ProofNotCheckpointed()
-    open({ status: 'checkpointed' })
+  it.each([
+    [new ProofNotCheckpointed(), /changed since you opened it/],
+    [new ForbiddenError(problem(403)), /Only people who can edit this data/],
+    [MISMATCH, /does not match the log/],
+    [BUSY, /A checkpoint is being written/],
+    [new ApiError(problem(500)), /Could not download the proof/],
+  ])('explains a failed download: %s', (error, text) => {
+    Object.assign(download, { isError: true, error })
+    open(CHECKPOINTED)
     expect(screen.getByTestId('integrity-download-error')).toHaveTextContent(
-      'notCheckpointed'
-    )
-  })
-
-  it('shows a failed download', () => {
-    download.isError = true
-    download.error = new Error('503')
-    open({ status: 'checkpointed' })
-    expect(screen.getByTestId('integrity-download-error')).toHaveTextContent(
-      'error'
+      text
     )
   })
 })
