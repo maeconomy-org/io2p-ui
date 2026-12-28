@@ -194,6 +194,12 @@ export function iomDetail(error: unknown): string | undefined {
   return undefined
 }
 
+/** The entity changed after the caller read it: the node says 409 or 412 for the same lost race. */
+export function isWriteConflict(error: unknown): boolean {
+  const status = iomStatus(error)
+  return status === 409 || status === 412
+}
+
 /**
  * Map a failed entity write to a translated message. Pure (no `t`), so the caller does
  * `toast.error(t(m.key, m.values))` and this stays unit-testable with plain objects.

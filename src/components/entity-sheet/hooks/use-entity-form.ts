@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { ObjectDTO } from 'io2p-client'
@@ -10,9 +11,11 @@ import { useIomClient } from '@/lib/io2p'
 import {
   iomStatus,
   isIdempotencyKeyReused,
+  isWriteConflict,
   saveErrorMessage,
 } from '@/lib/io2p-errors'
 import { logger } from '@/lib/observability/logger'
+import { queryKeys } from '@/lib/query-keys'
 import {
   type EntityDraft,
   dtoToDraft,
@@ -81,6 +84,7 @@ export function useEntityForm(
     options
   const t = useTranslations()
   const client = useIomClient()
+  const queryClient = useQueryClient()
   const pickedFiles = usePickedFiles()
 
   // A resumed draft already carries its own parents, so `defaultParentIds` must not overwrite them.
@@ -164,15 +168,19 @@ export function useEntityForm(
       }
     } catch (err) {
       // The write failed, so nothing was committed. Keep the draft exactly as the user left it:
-      // no reset, no onSaved (which would close a create sheet), and deliberately NO cache
-      // invalidation — on a 412 that would pull server truth and the reload effect would discard
-      // the very edits the user still needs to re-apply. Returning (not rethrowing) is what stops
-      // RHF re-throwing into an unhandled rejection.
+      // no reset, and no onSaved (which would close a create sheet). Returning (not rethrowing) is
+      // what stops RHF re-throwing into an unhandled rejection.
       logger.error('Entity save failed', {
         entityId: entity?.id,
         status: iomStatus(err),
         err: err,
       })
+      // The draft stays on its own version; Cancel then brings in the one read here.
+      if (entity && isWriteConflict(err)) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.objects.detail(entity.id),
+        })
+      }
       if (isIdempotencyKeyReused(err)) {
         const key = onKeyReused?.()
           ? 'objects.saveError.mayHaveSavedDraftKept'

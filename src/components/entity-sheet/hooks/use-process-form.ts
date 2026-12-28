@@ -1,13 +1,15 @@
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { ProcessDTO } from 'io2p-client'
 
 import { useProcesses } from '@/hooks/api/entities'
 import { useIomClient } from '@/lib/io2p'
-import { iomStatus, saveErrorMessage } from '@/lib/io2p-errors'
+import { iomStatus, isWriteConflict, saveErrorMessage } from '@/lib/io2p-errors'
 import { logger } from '@/lib/observability/logger'
+import { queryKeys } from '@/lib/query-keys'
 import {
   findEmptyPropertyKey,
   findEmptyFlowPropertyKey,
@@ -47,6 +49,7 @@ export function useProcessForm(
   const { readAt, onSaved } = options
   const t = useTranslations()
   const client = useIomClient()
+  const queryClient = useQueryClient()
   const pickedFiles = usePickedFiles()
 
   const {
@@ -146,13 +149,19 @@ export function useProcessForm(
         committed = res as unknown as ProcessDTO
       }
     } catch (err) {
-      // Nothing was committed, so the draft is left exactly as the user had it — no reset, no
-      // onSaved, and no invalidation (which on a 412 would pull server truth over their edits).
+      // Nothing was committed, so the draft is left exactly as the user had it: no reset, no
+      // onSaved.
       logger.error('Process save failed', {
         processId: process?.id,
         status: iomStatus(err),
         err: err,
       })
+      // The draft stays on its own version; Cancel then brings in the one read here.
+      if (process && isWriteConflict(err)) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.processes.detail(process.id),
+        })
+      }
       const message = saveErrorMessage(err)
       toast.error(t(message.key, message.values))
       form.setError('root.save', {
