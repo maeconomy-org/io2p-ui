@@ -31,6 +31,7 @@ import {
   permissionWhenKnown,
   useEntityListFilters,
   useEntityListQuery,
+  usePageResetting,
 } from '@/components/entity-list'
 import { DraftRows } from '@/components/drafts'
 import { useObjectDrafts } from '@/hooks/drafts'
@@ -84,7 +85,9 @@ export default function ObjectsPage() {
   const prefetchDetail = usePrefetchDetail(OBJECT_DETAIL_READ)
 
   const setPage = listQuery.setPage
-  const filters = useEntityListFilters(useCallback(() => setPage(1), [setPage]))
+  const resetPage = useCallback(() => setPage(1), [setPage])
+  const filters = useEntityListFilters(resetPage)
+  const pickScope = usePageResetting(setScope, resetPage)
 
   const {
     data: objectsPage,
@@ -160,7 +163,7 @@ export default function ObjectsPage() {
           <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4">
             <FilterMenu
               sections={[
-                scopeSection(t, scope, setScope, defaultScope),
+                scopeSection(t, scope, pickScope, defaultScope),
                 deletedSection(
                   t,
                   filters.showDeleted,

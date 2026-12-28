@@ -27,6 +27,7 @@ import {
   useEntityListActions,
   useEntityListFilters,
   useEntityListQuery,
+  usePageResetting,
 } from '@/components/entity-list'
 import { useShownSearch } from '@/components/search-highlight'
 import { useTemplates } from '@/hooks/api/entities'
@@ -101,7 +102,10 @@ export default function TemplatesPage() {
   const removeMutation = useRemove()
   const restoreMutation = useRestore()
   const setPage = listQuery.setPage
-  const filters = useEntityListFilters(useCallback(() => setPage(1), [setPage]))
+  const resetPage = useCallback(() => setPage(1), [setPage])
+  const filters = useEntityListFilters(resetPage)
+  const pickScope = usePageResetting(setScope, resetPage)
+  const pickOwner = usePageResetting(setOwner, resetPage)
 
   const {
     data: templatesPage,
@@ -183,8 +187,8 @@ export default function TemplatesPage() {
               <FilterMenu
                 sections={[
                   templateTypeSection(t, typeFilter, setTypeFilter),
-                  scopeSection(t, scope, setScope, defaultScope),
-                  ownerSection(t, owner, setOwner),
+                  scopeSection(t, scope, pickScope, defaultScope),
+                  ownerSection(t, owner, pickOwner),
                   deletedSection(
                     t,
                     filters.showDeleted,

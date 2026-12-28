@@ -21,6 +21,7 @@ import {
   useEntityListActions,
   useEntityListFilters,
   useEntityListQuery,
+  usePageResetting,
 } from '@/components/entity-list'
 import { DeleteConfirmationDialog } from '@/components/dialogs'
 import { ViewSelector } from '@/components/view-selector'
@@ -106,7 +107,9 @@ export default function ProcessesPage() {
     { resetPageOn: searchKey(search), pageInUrl: true }
   )
   const setPage = listQuery.setPage
-  const filters = useEntityListFilters(useCallback(() => setPage(1), [setPage]))
+  const resetPage = useCallback(() => setPage(1), [setPage])
+  const filters = useEntityListFilters(resetPage)
+  const pickScope = usePageResetting(setScope, resetPage)
   const { useList, useRemove, useRestore, usePrefetchDetail } = useProcesses()
   // Warm the detail cache on hover so the sheet opens populated.
   const prefetchDetail = usePrefetchDetail()
@@ -213,7 +216,7 @@ export default function ProcessesPage() {
               {isTable && (
                 <FilterMenu
                   sections={[
-                    scopeSection(t, scope, setScope, defaultScope),
+                    scopeSection(t, scope, pickScope, defaultScope),
                     deletedSection(
                       t,
                       filters.showDeleted,
