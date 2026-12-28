@@ -6,7 +6,8 @@ import { toast } from 'sonner'
 
 import { Badge, Label } from '@/components/ui'
 import { IntegrityBadge } from '@/components/integrity/integrity-badge'
-import { canDelete, canEdit } from '@/components/entity-list'
+import { canDelete, canEdit, sheetPermission } from '@/components/entity-list'
+import { useAuth } from '@/contexts/auth-context'
 import { useProcesses } from '@/hooks/api/entities'
 import type { EntityDraft } from '@/lib/entity'
 import { templatePresetToDraftProperties } from '@/lib/entity'
@@ -47,6 +48,7 @@ export function ProcessSheet({
   initialEditing = false,
 }: ProcessSheetProps) {
   const t = useTranslations()
+  const { userId } = useAuth()
   const isCreate = !processId
 
   const processes = useProcesses()
@@ -79,7 +81,7 @@ export function ProcessSheet({
     },
   })
   const isDeleted = !!process?.deleted
-  const permission = process?.permission
+  const permission = sheetPermission(process, userId)
   const editable = canEdit(permission)
 
   // `initialEditing` comes from the row's Edit action, and it is applied before the fetch resolves —

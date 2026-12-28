@@ -242,6 +242,7 @@
       "label": "Selectieacties",
       "selected": "{count} geselecteerd",
       "partial": "{label} {count} van {total}",
+      "unknownAccess": "{count, plural, one {1 item is overgeslagen: de toegang is nog niet bekend.} other {# items zijn overgeslagen: de toegang is nog niet bekend.}}",
       "deleteTitle": "Geselecteerde items verwijderen?",
       "deleteDescription": "Dit verwijdert {count} items. Ze kunnen daarna worden hersteld."
     },
@@ -673,6 +674,7 @@
       "parentNotFound": "Bovenliggend object niet gevonden",
       "breadcrumbRoot": "Root",
       "addChild": "Kind toevoegen",
+      "addChildUnknown": "De toegang tot dit object is nog niet bekend, dus items eronder toevoegen wordt niet aangeboden.",
       "addChildUnavailable": "U kunt dit object bekijken, maar er geen items onder plaatsen.",
       "addChildWhyLabel": "Waarom kan ik hier niets toevoegen?",
       "addChildDeleted": "Dit object is verwijderd, dus er kan niets onder worden geplaatst. Herstel het eerst.",
@@ -1534,6 +1536,7 @@
     },
     "familyLocked": "Een deling bevat óf objecten en processen, óf bibliotheekitems — niet allebei. Verwijder alles om te wisselen.",
     "needsShareAccess": "Vereist deeltoegang",
+    "accessUnknown": "Toegang nog niet bekend",
     "ownerOnlyShare": "Alleen de eigenaar kan dit delen",
     "libraryShareHint": "Bibliotheekitems kunnen alleen ter inzage worden gedeeld. Iedereen in deze deling krijgt leestoegang.",
     "memberCeilingHint": "U heeft op minstens één item {level}-toegang, dus mensen in deze deling krijgen hoogstens {level}.",

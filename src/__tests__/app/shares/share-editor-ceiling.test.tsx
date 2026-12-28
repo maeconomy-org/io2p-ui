@@ -271,6 +271,24 @@ describe('share resource picker', () => {
     expect(onAdd).not.toHaveBeenCalled()
   })
 
+  it('will not add a resource whose level is not known, and says so', async () => {
+    objectsList.data = {
+      data: [{ id: 'o9', name: 'Wall o9', createdBy: 'them' }],
+    }
+    const onAdd = vi.fn()
+    render(
+      <ResourcePicker selectedIds={new Set()} family={null} onAdd={onAdd} />
+    )
+    const user = userEvent.setup()
+    await user.click(screen.getByTestId('resource-picker'))
+    const option = screen.getByTestId('resource-option-o9')
+    expect(option).toHaveTextContent('shares.accessUnknown')
+    expect(option).not.toHaveTextContent('shares.needsShareAccess')
+    await user.click(option)
+
+    expect(onAdd).not.toHaveBeenCalled()
+  })
+
   // Library items are shared read-only and only by their owner: a built-in one or someone else's
   // carries no level, and the node refuses the bundle for it.
   it('offers only the library items the viewer owns', async () => {

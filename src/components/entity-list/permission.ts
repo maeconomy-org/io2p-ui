@@ -163,3 +163,26 @@ export function permissionWhenKnown(
   if (viewerLoading) return 'read'
   return permissionOf(entity, viewerId) ?? 'read'
 }
+
+/** True when nothing says what the viewer may do with the row: not the node, not ownership. */
+export function accessUnknown(
+  entity: { permission?: Permission; createdBy?: string },
+  viewerId: string | undefined
+): boolean {
+  return permissionOf(entity, viewerId) === undefined
+}
+
+/**
+ * The level an object or process SHEET decides its Edit and Delete on. Once there is an entity and
+ * a viewer, an unknown level is `read`. Before either exists it stays undefined, which the ladder
+ * reads as open: a create form has no entity, and a sheet opened straight into editing has none
+ * yet.
+ */
+export function sheetPermission(
+  entity: { permission?: Permission; createdBy?: string } | null | undefined,
+  viewerId: string | undefined
+): Permission | undefined {
+  if (!entity) return undefined
+  if (!viewerId) return entity.permission
+  return permissionWhenKnown(entity, viewerId, false)
+}

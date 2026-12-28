@@ -7,10 +7,11 @@ import type { RowSelectionState } from '@tanstack/react-table'
 import type { ObjectListItem, Page } from 'io2p-client'
 
 import {
+  accessUnknown,
   canDelete,
   canMove,
   canReshare,
-  permissionOf,
+  permissionWhenKnown,
 } from '@/components/entity-list'
 import { useAuth } from '@/contexts'
 import { useObjects } from '@/hooks/api/entities'
@@ -85,25 +86,32 @@ export function useObjectListPage({ page, onShare }: UseObjectListPageOptions) {
   )
   // The rows a lifecycle verb may actually touch. Selection itself stays whole — the user picked
   // those rows — but sending the rest would only 403 each one.
+  // A row with no level that the viewer does not own is UNKNOWN, not unrestricted: no action is
+  // offered on it, and the bar says how many were left out.
+  const levelOf = useCallback(
+    (o: ObjectListItem) => permissionWhenKnown(o, userId, false),
+    [userId]
+  )
   const deletableObjects = useMemo(
-    () => selectedObjects.filter((o) => canDelete(permissionOf(o, userId))),
+    () => selectedObjects.filter((o) => canDelete(levelOf(o))),
+    [selectedObjects, levelOf]
+  )
+  const unknownAccessCount = useMemo(
+    () => selectedObjects.filter((o) => accessUnknown(o, userId)).length,
     [selectedObjects, userId]
   )
   // Its own rung, not `deletableObjects`: a bundle needs `share` on EVERY resource or the node
   // refuses the whole call, and `share` sits below `admin`.
   const shareableObjects = useMemo(
-    () => selectedObjects.filter((o) => canReshare(permissionOf(o, userId))),
-    [selectedObjects, userId]
+    () => selectedObjects.filter((o) => canReshare(levelOf(o))),
+    [selectedObjects, levelOf]
   )
   // Moving needs `admin` on each object (D135), and a deleted object is refused before that (409:
   // restore it first). Set parent PATCHes them one by one and stops at the first refusal, so an
   // unmovable row in the list would leave the rest half-moved.
   const movableObjects = useMemo(
-    () =>
-      selectedObjects.filter(
-        (o) => !o.deleted && canMove(permissionOf(o, userId))
-      ),
-    [selectedObjects, userId]
+    () => selectedObjects.filter((o) => !o.deleted && canMove(levelOf(o))),
+    [selectedObjects, levelOf]
   )
   const clearSelection = useCallback(() => setRowSelection({}), [])
 
@@ -236,6 +244,7 @@ export function useObjectListPage({ page, onShare }: UseObjectListPageOptions) {
     // it — deleted-ness alone would offer the button and 403 on the rows it cannot touch.
     anySelectedDeleted: deletableObjects.some((o) => o.deleted),
     canDeleteSelection: deletableObjects.some((o) => !o.deleted),
+    unknownAccessCount,
     deletableObjects,
     shareableObjects,
     movableObjects,

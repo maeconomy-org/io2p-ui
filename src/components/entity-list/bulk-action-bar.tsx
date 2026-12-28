@@ -50,8 +50,11 @@ export function BulkActionBar({
   deleteLabel,
   deleteIcon: DeleteIcon = Trash2,
   actions = [],
+  unknownAccess = 0,
 }: {
   count: number
+  /** Selected rows whose access level is not known: no action reaches them. */
+  unknownAccess?: number
   onClear: () => void
   onDelete?: () => void
   onRestore?: () => void
@@ -78,6 +81,15 @@ export function BulkActionBar({
         {t('common.bulk.selected', { count })}
       </span>
       <FloatingActionBarSeparator />
+
+      {unknownAccess > 0 && (
+        <span
+          className="px-2 text-xs text-muted-foreground"
+          data-testid="bulk-unknown-access"
+        >
+          {t('common.bulk.unknownAccess', { count: unknownAccess })}
+        </span>
+      )}
 
       {actions
         .filter((action) => !action.hidden)

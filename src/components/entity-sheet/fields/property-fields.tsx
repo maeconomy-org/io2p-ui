@@ -339,7 +339,7 @@ export function PropertyFields({
   if (!editing) {
     const all = readProperties ?? []
     const searching = !!find?.trim()
-    const shown = searching ? filterProperties(all, find, locale) : all
+    const shown = searching ? filterProperties(all, find ?? '', locale) : all
     // The page says "no match" itself, so an empty list must not add its own "no properties".
     if (searching && shown.length === 0) return null
     return (

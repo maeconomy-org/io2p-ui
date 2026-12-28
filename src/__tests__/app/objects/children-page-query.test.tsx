@@ -46,6 +46,10 @@ vi.mock('next-intl', () => ({
 
 vi.mock('next/dynamic', () => ({ default: () => () => null }))
 
+vi.mock('@/contexts/auth-context', () => ({
+  useAuth: () => ({ userId: 'me' }),
+}))
+
 // The page reads two account preferences (view type, hidden columns). Both reach
 // `useAuth`, which needs a QueryClient this test deliberately does not build —
 // the subject here is the QUERY, not preference plumbing.
@@ -201,9 +205,19 @@ describe('object children page — adding under the object', () => {
     useList.mockReturnValue({ data: undefined, isFetching: false })
   })
 
-  const renderWith = (permission?: string, deleted = false) => {
+  const renderWith = (
+    permission?: string,
+    deleted = false,
+    createdBy = 'someone-else'
+  ) => {
     useGet.mockReturnValue({
-      data: { id: 'parent-1', name: 'Materials', permission, deleted },
+      data: {
+        id: 'parent-1',
+        name: 'Materials',
+        permission,
+        deleted,
+        createdBy,
+      },
       isLoading: false,
     })
     render(<ObjectChildrenPage />)
@@ -220,8 +234,7 @@ describe('object children page — adding under the object', () => {
 
     expect(addChild()).toBeDisabled()
     expect(why()).toBeInTheDocument()
-    // The hover card is never announced, so the reason must also be page text.
-    expect(screen.getByTestId('page-add-child-reason')).toHaveTextContent(
+    expect(why()).toHaveAccessibleDescription(
       'objects.childrenPage.addChildUnavailable'
     )
   })
@@ -233,8 +246,20 @@ describe('object children page — adding under the object', () => {
     expect(why()).toBeNull()
   })
 
-  it('offers Add child when the node sends no verdict', () => {
+  it('does not offer Add child when the node sent no level, and says the level is not known', () => {
     renderWith(undefined)
+
+    expect(addChild()).toBeDisabled()
+    expect(why()).toHaveAccessibleDescription(
+      'objects.childrenPage.addChildUnknown'
+    )
+    expect(
+      screen.queryByText('objects.childrenPage.addChildUnavailable')
+    ).toBeNull()
+  })
+
+  it('offers Add child on an object the viewer owns, whatever the node sent', () => {
+    renderWith(undefined, false, 'me')
 
     expect(addChild()).toBeEnabled()
   })
@@ -244,7 +269,7 @@ describe('object children page — adding under the object', () => {
 
     expect(addChild()).toBeDisabled()
     expect(why()).toBeInTheDocument()
-    expect(screen.getByTestId('page-add-child-reason')).toHaveTextContent(
+    expect(why()).toHaveAccessibleDescription(
       'objects.childrenPage.addChildDeleted'
     )
     expect(screen.getByTestId('parent-deleted-hint')).toBeInTheDocument()

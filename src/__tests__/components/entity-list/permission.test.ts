@@ -8,6 +8,8 @@ import {
   canReshare,
   canViewGrants,
   canRestore,
+  accessUnknown,
+  sheetPermission,
   linkRefusalNotes,
   linkUnderRefusal,
   permissionOf,
@@ -188,6 +190,34 @@ describe('linkRefusalNotes', () => {
       'objects.viewOnlyNotChoosable',
       'objects.accessUnknownNotChoosable',
     ])
+  })
+})
+
+describe('accessUnknown', () => {
+  it('is true for a foreign row with no level, and for any row while the viewer loads', () => {
+    expect(accessUnknown({ createdBy: 'them' }, 'me')).toBe(true)
+    expect(accessUnknown({ createdBy: 'me' }, undefined)).toBe(true)
+  })
+
+  it('is false when the node or ownership answers', () => {
+    expect(accessUnknown({ permission: 'read' }, 'me')).toBe(false)
+    expect(accessUnknown({ createdBy: 'me' }, 'me')).toBe(false)
+  })
+})
+
+describe('sheetPermission', () => {
+  it('is the node verdict, or the owner fallback', () => {
+    expect(sheetPermission({ permission: 'write' }, 'me')).toBe('write')
+    expect(sheetPermission({ createdBy: 'me' }, 'me')).toBe('admin')
+  })
+
+  it('reads an unknown level as read-only once the viewer is known', () => {
+    expect(sheetPermission({ createdBy: 'them' }, 'me')).toBe('read')
+  })
+
+  it('stays open while there is no entity yet or no viewer yet', () => {
+    expect(sheetPermission(undefined, 'me')).toBeUndefined()
+    expect(sheetPermission({ createdBy: 'them' }, undefined)).toBeUndefined()
   })
 })
 

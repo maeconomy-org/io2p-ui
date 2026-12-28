@@ -7,7 +7,12 @@ import { toast } from 'sonner'
 
 import { Badge, Label } from '@/components/ui'
 import { IntegrityBadge } from '@/components/integrity/integrity-badge'
-import { canDelete, canEdit, canMove } from '@/components/entity-list'
+import {
+  canDelete,
+  canEdit,
+  canMove,
+  sheetPermission,
+} from '@/components/entity-list'
 import { useAuth } from '@/contexts/auth-context'
 import { OBJECT_DETAIL_READ, useObjects } from '@/hooks/api/entities'
 import { useRollupRules } from '@/hooks/api/rollup-rules'
@@ -120,7 +125,7 @@ export function EntitySheet({
   // The node's own verdict, so a viewer shared at `write` keeps Edit while one shared at `read`
   // loses it — an ownership test would get the first of those wrong. Absent on a create, and on a
   // node predating the field, where the ladder reads it as unrestricted.
-  const permission = entity?.permission
+  const permission = sheetPermission(entity, userId)
   const editable = canEdit(permission)
 
   const writeDraft = () => {

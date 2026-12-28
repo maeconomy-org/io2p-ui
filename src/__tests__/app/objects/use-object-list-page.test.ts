@@ -48,7 +48,12 @@ vi.mock('@/lib/observability/logger', () => ({ logger: { error: vi.fn() } }))
 vi.mock('@/contexts', () => ({ useAuth: () => ({ userId: 'me' }) }))
 
 const row = (id: string, deleted = false) =>
-  ({ id, name: `Object ${id}`, deleted }) as unknown as ObjectListItem
+  ({
+    id,
+    name: `Object ${id}`,
+    deleted,
+    permission: 'admin',
+  }) as unknown as ObjectListItem
 
 const pageOf = (...rows: ObjectListItem[]) =>
   ({
@@ -178,6 +183,43 @@ describe('useObjectListPage', () => {
       })
 
       expect(bulkRemove).toHaveBeenCalledWith(['mine'])
+    })
+
+    it('treats a foreign row with no level as unknown: no delete, share or move, and it is counted', async () => {
+      const { result } = renderWith(
+        pageOf(
+          { ...row('known'), permission: 'admin' } as ObjectListItem,
+          { ...row('unknown'), permission: undefined } as ObjectListItem
+        )
+      )
+
+      act(() => result.current.setRowSelection({ known: true, unknown: true }))
+
+      expect(result.current.shareableObjects.map((o) => o.id)).toEqual([
+        'known',
+      ])
+      expect(result.current.movableObjects.map((o) => o.id)).toEqual(['known'])
+      expect(result.current.unknownAccessCount).toBe(1)
+
+      await act(async () => {
+        await result.current.runBulkDelete()
+      })
+      expect(bulkRemove).toHaveBeenCalledWith(['known'])
+    })
+
+    it('still lets the viewer act on a row they own that carries no level', () => {
+      const { result } = renderWith(
+        pageOf({
+          ...row('mine'),
+          permission: undefined,
+          createdBy: 'me',
+        } as ObjectListItem)
+      )
+
+      act(() => result.current.setRowSelection({ mine: true }))
+
+      expect(result.current.deletableObjects).toHaveLength(1)
+      expect(result.current.unknownAccessCount).toBe(0)
     })
 
     it('offers Set parent only for the rows the viewer may move', () => {

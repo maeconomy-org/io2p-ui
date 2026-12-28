@@ -242,6 +242,7 @@
       "label": "Selection actions",
       "selected": "{count} selected",
       "partial": "{label} {count} of {total}",
+      "unknownAccess": "{count, plural, one {1 item is left out: its access is not known yet.} other {# items are left out: their access is not known yet.}}",
       "deleteTitle": "Delete the selected items?",
       "deleteDescription": "This deletes {count} items. They can be restored afterwards."
     },
@@ -660,6 +661,7 @@
       "parentNotFound": "Parent object not found",
       "breadcrumbRoot": "Root",
       "addChild": "Add Child",
+      "addChildUnknown": "Access to this object is not known yet, so adding items under it is not offered.",
       "addChildUnavailable": "You can view this object, but not add items under it.",
       "addChildWhyLabel": "Why can't I add items here?",
       "addChildDeleted": "This object is deleted, so nothing can be added under it. Restore it first.",
@@ -1534,6 +1536,7 @@
     },
     "familyLocked": "A share holds either objects and processes, or library items — not both. Remove everything to switch.",
     "needsShareAccess": "Needs share access",
+    "accessUnknown": "Access not known yet",
     "ownerOnlyShare": "Only its owner can share this",
     "libraryShareHint": "Library items can only be shared to view. Everyone in this share gets read access.",
     "memberCeilingHint": "You hold {level} access on at least one item, so people in this share can get at most {level}.",

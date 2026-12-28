@@ -17,6 +17,29 @@ const shareAction = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 })
 
+describe('BulkActionBar rows of unknown access', () => {
+  it('says how many selected rows were left out and why', () => {
+    render(
+      <BulkActionBar
+        count={4}
+        onClear={vi.fn()}
+        unknownAccess={2}
+        actions={[shareAction()]}
+      />
+    )
+    expect(screen.getByTestId('bulk-unknown-access').textContent).toContain(
+      'common.bulk.unknownAccess:{"count":2}'
+    )
+  })
+
+  it('says nothing when every row is known', () => {
+    render(
+      <BulkActionBar count={4} onClear={vi.fn()} actions={[shareAction()]} />
+    )
+    expect(screen.queryByTestId('bulk-unknown-access')).toBeNull()
+  })
+})
+
 describe('BulkActionBar generic actions', () => {
   it('renders an action that applies to the whole selection', () => {
     render(
