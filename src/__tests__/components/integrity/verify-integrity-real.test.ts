@@ -20,6 +20,8 @@ const consistency = captured.consistency as unknown as ConsistencyProofDTO
 const checkpoint1 = captured.checkpoints['1']
 const checkpoint2 = captured.checkpoints['2']
 
+const PIN_KEY = 'io2p:checkpoint-pin:https://node'
+
 const shown = {
   id: captured.objectId,
   currentVersion: 4,
@@ -43,27 +45,30 @@ function run(proof: EntityProofDTO, entity: ObjectDTO = shown) {
 describe('checkIntegrity with real proofs', () => {
   beforeEach(() => localStorage.clear())
 
-  it('pins checkpoint 2 on the first check, then verifies against it', async () => {
+  it('remembers checkpoint 2 on the first check, then verifies against it', async () => {
     expect(await run(objectProof)).toEqual({
       outcome: 'verified',
-      checkpoint: checkpoint2,
-      firstUse: true,
+      checkpoint: 2,
+      stateProven: false,
     })
     expect(await run(objectProof)).toMatchObject({
       outcome: 'verified',
-      firstUse: false,
+      since: 2,
     })
   })
 
-  it('proves the log from a pin at checkpoint 1 and waits for the state root', async () => {
-    localPinStore(localStorage, 'https://node').write(checkpoint1)
+  it('goes on from the pin of an earlier release at checkpoint 1', async () => {
+    localStorage.setItem(PIN_KEY, JSON.stringify(checkpoint1))
     expect(await run(objectProof)).toEqual({
-      outcome: 'state-pending',
-      checkpoint: checkpoint2,
+      outcome: 'verified',
+      checkpoint: 2,
+      since: 1,
+      stateProven: false,
     })
-    expect(localPinStore(localStorage, 'https://node').read()).toEqual(
-      checkpoint1
-    )
+    expect(localPinStore(localStorage, 'https://node').read()).toEqual({
+      log: checkpoint2,
+      state: { checkpoint: checkpoint1, proven: false },
+    })
   })
 
   it('fails on a view the node changed after the checkpoint', async () => {
@@ -124,13 +129,14 @@ describe('checkIntegrity with real proofs', () => {
   })
 
   it('fails when a pinned checkpoint 1 is not a prefix of the log', async () => {
-    localPinStore(localStorage, 'https://node').write({
-      ...checkpoint1,
-      logRoot: checkpoint2.logRoot,
-    })
+    localStorage.setItem(
+      PIN_KEY,
+      JSON.stringify({ ...checkpoint1, logRoot: checkpoint2.logRoot })
+    )
     expect(await run(objectProof)).toEqual({
-      outcome: 'failed',
-      reason: 'untrusted-checkpoint',
+      outcome: 'history-differs',
+      remembered: 1,
+      shown: 2,
     })
   })
 })

@@ -53,7 +53,7 @@ export function VerifyPanel({
   const [reloading, setReloading] = useState(false)
   const lines: ResultLine[] = result
     ? [
-        result.line,
+        ...result.lines,
         ...(result.reload && editing
           ? [{ key: 'result.finishEditing' } as const]
           : []),
@@ -91,8 +91,10 @@ export function VerifyPanel({
         >
           <tone.icon className="mt-0.5 size-4 shrink-0" aria-hidden />
           <div className="space-y-1">
-            {texts.map(({ key, text }) => (
-              <p key={key}>{text}</p>
+            {texts.map(({ key, text }, i) => (
+              <p key={key} className={cn(i > 0 && 'text-muted-foreground')}>
+                {text}
+              </p>
             ))}
           </div>
         </div>

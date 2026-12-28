@@ -15,7 +15,8 @@ export interface ResultLine {
 
 export interface IntegrityResult {
   tone: ResultTone
-  line: ResultLine
+  /** The verdict first, then what it rests on. */
+  lines: ResultLine[]
   /** A new read of the data can settle it. */
   reload?: boolean
 }
@@ -30,55 +31,81 @@ const ERROR_TONE = { mismatch: 'bad', busy: 'wait', error: 'error' } as const
 
 export function errorResult(error: unknown): IntegrityResult {
   const kind = proofErrorKind(error)
-  return { tone: ERROR_TONE[kind], line: { key: `result.${kind}` } }
+  return { tone: ERROR_TONE[kind], lines: [{ key: `result.${kind}` }] }
 }
 
 export function checkResult(check: IntegrityCheck): IntegrityResult {
   switch (check.outcome) {
     case 'verified':
-      return {
-        tone: 'good',
-        line: {
-          key: check.firstUse ? 'result.pinned' : 'result.verified',
-          values: { checkpoint: check.checkpoint.n },
-        },
-      }
-    case 'state-pending':
-      return {
-        tone: 'wait',
-        line: {
-          key: 'result.statePending',
-          values: { checkpoint: check.checkpoint.n },
-        },
-      }
+      return { tone: 'good', lines: verifiedLines(check) }
     case 'not-checkpointed':
       return {
         tone: 'wait',
-        line: { key: 'result.notCheckpointed' },
+        lines: [{ key: 'result.notCheckpointed' }],
         reload: true,
       }
     case 'other-version':
       return {
         tone: 'wait',
-        line: {
-          key:
-            check.proven > check.shown
-              ? 'result.newerVersion'
-              : 'result.olderVersion',
-          values: { shown: check.shown, proven: check.proven },
-        },
+        lines: [
+          {
+            key:
+              check.proven > check.shown
+                ? 'result.newerVersion'
+                : 'result.olderVersion',
+            values: { shown: check.shown, proven: check.proven },
+          },
+        ],
         reload: true,
       }
     case 'data-differs':
       return {
         tone: 'bad',
-        line: { key: 'result.dataDiffers', areas: check.areas },
+        lines: [{ key: 'result.dataDiffers', areas: check.areas }],
         reload: true,
+      }
+    case 'history-differs':
+      return {
+        tone: 'bad',
+        lines: [
+          {
+            key: historyKey(check.remembered, check.shown),
+            values: { remembered: check.remembered, shown: check.shown },
+          },
+        ],
       }
     case 'failed':
       return {
         tone: 'bad',
-        line: { key: 'result.failed', values: { reason: check.reason } },
+        lines: [{ key: 'result.failed', values: { reason: check.reason } }],
       }
   }
+}
+
+function historyKey(remembered: number, shown: number): ResultLine['key'] {
+  if (shown < remembered) return 'result.rolledBack'
+  return shown === remembered
+    ? 'result.otherCheckpoint'
+    : 'result.historyDiffers'
+}
+
+function verifiedLines({
+  checkpoint,
+  since,
+  confirmed,
+  stateProven,
+}: Extract<IntegrityCheck, { outcome: 'verified' }>): ResultLine[] {
+  const lines: ResultLine[] = [
+    { key: 'result.verified', values: { checkpoint } },
+  ]
+  if (since === undefined) lines.push({ key: 'result.firstCheck' })
+  else if (since === checkpoint) lines.push({ key: 'result.sameCheckpoint' })
+  else lines.push({ key: 'result.extends', values: { since } })
+  if (confirmed !== undefined) {
+    lines.push({ key: 'result.confirmed', values: { confirmed } })
+  }
+  if (!stateProven) {
+    lines.push({ key: 'result.stateWaits', values: { checkpoint } })
+  }
+  return lines
 }

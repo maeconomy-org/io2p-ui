@@ -130,15 +130,66 @@ describe('IntegrityBadge after a check', () => {
   const badgeText = () => screen.getByTestId('integrity-badge').textContent
 
   it('says Verified only after a good check', () => {
-    verify.check = {
-      outcome: 'verified',
-      checkpoint: { n: 5, treeSize: 1, logRoot: 'a', stateRoot: 'b' },
-      firstUse: false,
-    }
+    verify.check = { outcome: 'verified', checkpoint: 5, stateProven: true }
     open(CHECKPOINTED)
     expect(badgeText()).toBe('Verified')
     expect(screen.queryByText(/It is not checked yet/)).not.toBeInTheDocument()
   })
+
+  it.each<[string, Extract<IntegrityCheck, { outcome: 'verified' }>, string[]]>(
+    [
+      [
+        'the first check on an idle node',
+        { outcome: 'verified', checkpoint: 5, stateProven: true },
+        ['The browser now remembers this checkpoint.'],
+      ],
+      [
+        'the same checkpoint again',
+        { outcome: 'verified', checkpoint: 5, since: 5, stateProven: true },
+        ['This browser remembers the same checkpoint.'],
+      ],
+      [
+        'a later checkpoint that confirms the check before',
+        {
+          outcome: 'verified',
+          checkpoint: 5,
+          since: 2,
+          confirmed: 2,
+          stateProven: false,
+        },
+        [
+          'The log still holds everything from checkpoint 2',
+          'Your earlier check at checkpoint 2 is now confirmed.',
+          'a later checkpoint must still confirm it',
+        ],
+      ],
+    ]
+  )('says what the verdict rests on: %s', (_label, check, texts) => {
+    verify.check = check
+    open(CHECKPOINTED)
+    const result = screen.getByTestId('integrity-result')
+    const [verdict, ...rest] = [...result.querySelectorAll('p')].map(
+      (p) => p.textContent
+    )
+    expect(verdict).toBe(
+      'Verified. The data on this page matches checkpoint 5.'
+    )
+    expect(rest).toEqual(texts.map((text) => expect.stringContaining(text)))
+  })
+
+  it.each([
+    [8, 3, /the node now shows the older checkpoint 3/],
+    [5, 5, /is not the checkpoint 5 that this browser remembers/],
+    [2, 5, /Checkpoint 5 of this node does not continue checkpoint 2/],
+  ])(
+    'explains a history that differs: remembered %i, shown %i',
+    (remembered, shown, text) => {
+      verify.check = { outcome: 'history-differs', remembered, shown }
+      open(CHECKPOINTED)
+      expect(screen.getByTestId('integrity-result')).toHaveTextContent(text)
+      expect(badgeText()).toBe('Check failed')
+    }
+  )
 
   it('says that changed data must not be trusted', () => {
     verify.error = MISMATCH

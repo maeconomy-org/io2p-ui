@@ -119,12 +119,13 @@ test.describe('18 - integrity badge', () => {
     await waitForCheckpointed(page)
 
     await expect(await verify(page)).toHaveText(
-      /^Verified against checkpoint \d+\. This is the first check in this browser/
+      /^Verified\. The data on this page matches checkpoint \d+\..*This is the first check/
     )
 
     await openSheet(page)
+    // The worker may have written a checkpoint in between.
     await expect(await verify(page)).toHaveText(
-      /^Verified against checkpoint \d+\. It matches or extends/
+      /^Verified\..*(remembers the same checkpoint|The log still holds everything)/
     )
 
     await page.evaluate(() => {
@@ -135,12 +136,15 @@ test.describe('18 - integrity badge', () => {
       const pin = JSON.parse(localStorage.getItem(key) ?? '{}')
       localStorage.setItem(
         key,
-        JSON.stringify({ ...pin, logRoot: '0'.repeat(64) })
+        JSON.stringify({
+          ...pin,
+          log: { ...pin.log, logRoot: '0'.repeat(64) },
+        })
       )
     })
     await page.getByTestId('integrity-verify').click()
     await expect(page.getByTestId('integrity-result')).toHaveText(
-      /^Verification failed \(untrusted-checkpoint\)/
+      /^Checkpoint \d+ of this node .*Do not trust this data\.$/
     )
   })
   test('IB4: Download saves the state proof and the event proof as the node served them', async ({

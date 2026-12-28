@@ -22,8 +22,11 @@ vi.mock('@/constants/client', () => ({
 vi.mock('io2p-client/verify', () => ({
   verifyEntityProof: vi.fn(async () => ({ ok: true, checkpoint: CP })),
   verifyConsistency: vi.fn(),
-  verifyCheckpointProof: vi.fn(),
-  sameCheckpoint: vi.fn(),
+  verifyCheckpointProof: vi.fn(async () => ({
+    ok: false,
+    reason: 'not-checkpointed',
+  })),
+  sameCheckpoint: vi.fn(() => true),
 }))
 
 const saveJsonFile = vi.fn()
@@ -75,8 +78,8 @@ describe('useVerifyIntegrity', () => {
     const result = await runVerify('object')
     expect(result.current.check).toEqual({
       outcome: 'verified',
-      checkpoint: CP,
-      firstUse: true,
+      checkpoint: 4,
+      stateProven: false,
     })
     expect(client.objects.proof).toHaveBeenCalledWith('id-1')
     expect(client.processes.proof).not.toHaveBeenCalled()
@@ -84,7 +87,8 @@ describe('useVerifyIntegrity', () => {
       JSON.parse(
         localStorage.getItem('io2p:checkpoint-pin:https://node.test') ?? 'null'
       )
-    ).toEqual(CP)
+    ).toEqual({ log: CP, state: { checkpoint: CP, proven: false } })
+    expect(client.checkpoints.proof).toHaveBeenCalledWith(3, { checkpoint: 4 })
   })
 
   it('asks the process route for a process', async () => {
