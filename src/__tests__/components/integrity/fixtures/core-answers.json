@@ -1,0 +1,708 @@
+{
+  "object": {
+    "detail": {
+      "id": "01a2bafc-ef01-7126-87b2-2107ed716426",
+      "name": "Wall A",
+      "currentVersion": 21,
+      "properties": [
+        {
+          "id": "01a2bafc-ef02-72ff-8506-ec1ea4be7469",
+          "key": "mass",
+          "values": [
+            {
+              "id": "01a2bafc-ef02-72ff-8506-ec1f2f5a0aff",
+              "data": "2 t",
+              "source": "authored",
+              "files": [
+                {
+                  "id": "01903f2a-0000-7000-8000-00000000f002",
+                  "kind": "upload",
+                  "fileName": "scale.png",
+                  "contentType": "image/png",
+                  "size": 100,
+                  "contentSha256": "abababababababababababababababababababababababababababababababab",
+                  "type": "image",
+                  "status": "ready",
+                  "width": 80,
+                  "height": 60,
+                  "thumbnailUrl": "https://fake/thumb/uploads/01903f2a-0000-7000-8000-00000000f002/thumb.webp"
+                }
+              ],
+              "num": 2000,
+              "unit": "kg",
+              "parse": {
+                "ok": true,
+                "normVersion": 1
+              }
+            },
+            {
+              "id": "01a2bafc-ef02-72ff-8506-ec20fe21683d",
+              "data": "500 kg",
+              "source": "authored",
+              "num": 500,
+              "unit": "kg",
+              "parse": {
+                "ok": true,
+                "normVersion": 1
+              }
+            },
+            {
+              "id": "01a2bafc-ef02-72ff-8506-ec211cd955d4",
+              "data": "7 t",
+              "source": "authored",
+              "num": 7000,
+              "unit": "kg",
+              "parse": {
+                "ok": true,
+                "normVersion": 1
+              },
+              "deleted": true,
+              "deletedAt": 1798433468193,
+              "deletedBy": "user-1"
+            }
+          ],
+          "label": "Mass"
+        },
+        {
+          "id": "01a2bafc-ef02-72ff-8506-ec221837c1de",
+          "key": "total",
+          "values": [
+            {
+              "id": "01a2bafc-ef02-72ff-8506-ec230761fb38",
+              "data": "2500",
+              "source": "derived",
+              "num": 2500,
+              "unit": "kg",
+              "provenance": {
+                "expression": "a + b",
+                "args": [
+                  {
+                    "var": "a",
+                    "source": {
+                      "kind": "property",
+                      "valueId": "01a2bafc-ef02-72ff-8506-ec1f2f5a0aff"
+                    },
+                    "value": 2000
+                  },
+                  {
+                    "var": "b",
+                    "source": {
+                      "kind": "property",
+                      "valueId": "01a2bafc-ef02-72ff-8506-ec20fe21683d"
+                    },
+                    "value": 500
+                  }
+                ],
+                "evalVersion": 3,
+                "normVersion": 1,
+                "unitSource": "inherited",
+                "unitVerified": true,
+                "unitCheck": "computed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "01a2bafc-ef02-72ff-8506-ec24bdcbdfd2",
+          "key": "declared",
+          "values": [
+            {
+              "id": "01a2bafc-ef02-72ff-8506-ec25b6da1047",
+              "data": "2.5 t",
+              "source": "derived",
+              "num": 2500,
+              "unit": "kg",
+              "provenance": {
+                "expression": "a + b",
+                "args": [
+                  {
+                    "var": "a",
+                    "source": {
+                      "kind": "property",
+                      "valueId": "01a2bafc-ef02-72ff-8506-ec1f2f5a0aff"
+                    },
+                    "value": 2000
+                  },
+                  {
+                    "var": "b",
+                    "source": {
+                      "kind": "property",
+                      "valueId": "01a2bafc-ef02-72ff-8506-ec20fe21683d"
+                    },
+                    "value": 500
+                  }
+                ],
+                "evalVersion": 3,
+                "formulaId": "01a2bafc-eef8-73ee-b91e-3615096bfff1",
+                "normVersion": 1,
+                "declaredUnit": "t",
+                "unitSource": "declared",
+                "unitVerified": true,
+                "unitCheck": "computed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "01a2bafc-ef02-72ff-8506-ec264e29c416",
+          "key": "failed",
+          "values": [
+            {
+              "id": "01a2bafc-ef02-72ff-8506-ec27c428e7fa",
+              "data": "",
+              "source": "derived",
+              "provenance": {
+                "expression": "(a + b) / (a - a)",
+                "args": [
+                  {
+                    "var": "a",
+                    "source": {
+                      "kind": "property",
+                      "valueId": "01a2bafc-ef02-72ff-8506-ec1f2f5a0aff"
+                    },
+                    "value": 2000
+                  },
+                  {
+                    "var": "b",
+                    "source": {
+                      "kind": "property",
+                      "valueId": "01a2bafc-ef02-72ff-8506-ec20fe21683d"
+                    },
+                    "value": 500
+                  }
+                ],
+                "evalVersion": 3,
+                "normVersion": 1,
+                "error": {
+                  "code": "div-by-zero",
+                  "detail": "formula evaluated to a non-finite number (division by zero / overflow)"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "01a2bafc-ef02-72ff-8506-ec2888d1b704",
+          "key": "old",
+          "values": [
+            {
+              "id": "01a2bafc-ef02-72ff-8506-ec29c6a272ad",
+              "data": "x",
+              "source": "authored",
+              "parse": {
+                "ok": false,
+                "normVersion": 1,
+                "reason": "no-number"
+              }
+            }
+          ],
+          "deleted": true,
+          "deletedAt": 1798433468193,
+          "deletedBy": "user-1"
+        }
+      ],
+      "createdAt": 1798433468162,
+      "updatedAt": 1798433468193,
+      "createdBy": "user-1",
+      "deleted": false,
+      "description": "North side",
+      "address": {
+        "city": "Sofia",
+        "country": "BG",
+        "lat": 42.7,
+        "lng": 23.3
+      },
+      "parents": [
+        {
+          "id": "01a2bafc-eee9-71a9-916a-caedc18f6785",
+          "name": "Floor 1",
+          "deleted": false
+        }
+      ],
+      "files": [
+        {
+          "id": "01a2bafc-ef02-72ff-8506-ec2a8a88d3ea",
+          "kind": "reference",
+          "label": "Datasheet",
+          "reference": {
+            "url": "https://docs.test/wall"
+          }
+        },
+        {
+          "id": "01903f2a-0000-7000-8000-00000000f001",
+          "kind": "upload",
+          "fileName": "wall.png",
+          "contentType": "image/png",
+          "size": 100,
+          "contentSha256": "abababababababababababababababababababababababababababababababab",
+          "type": "image",
+          "status": "ready",
+          "width": 80,
+          "height": 60,
+          "thumbnailUrl": "https://fake/thumb/uploads/01903f2a-0000-7000-8000-00000000f001/thumb.webp"
+        }
+      ],
+      "cover": {
+        "id": "01903f2a-0000-7000-8000-00000000f001",
+        "kind": "upload",
+        "fileName": "wall.png",
+        "contentType": "image/png",
+        "size": 100,
+        "type": "image",
+        "status": "ready",
+        "width": 80,
+        "height": 60,
+        "thumbnailUrl": "https://fake/thumb/uploads/01903f2a-0000-7000-8000-00000000f001/thumb.webp"
+      },
+      "createdByName": "Ann",
+      "permission": "admin",
+      "integrity": {
+        "status": "checkpointed",
+        "proven": {
+          "version": 21,
+          "checkpoint": 1
+        }
+      }
+    },
+    "proof": {
+      "entityId": "01a2bafc-ef01-7126-87b2-2107ed716426",
+      "status": "checkpointed",
+      "proven": {
+        "version": 21,
+        "checkpoint": 1
+      },
+      "checkpoint": {
+        "n": 1,
+        "treeSize": 36,
+        "logRoot": "4224a8096e449a6bc8fb75ddb19267e106ae610623c0385e5a3a719001ddd73d",
+        "stateRoot": "a81098920f3fc17f50f80c5bd761042a52447bb54899e9cdbfbeb33053c72a45"
+      },
+      "record": {
+        "entityType": "object",
+        "version": 21,
+        "stateHash": "3e19a2052a0de577b63dd891208630411c082d93d98f5311f88ba1e9a3d89546",
+        "lastEventSeq": 23,
+        "deleted": false
+      },
+      "view": {
+        "name": "Wall A",
+        "description": "North side",
+        "coverFileId": "01903f2a-0000-7000-8000-00000000f001",
+        "createdAt": 1798433468162,
+        "createdBy": "user-1",
+        "updatedAt": 1798433468193,
+        "deleted": false,
+        "properties": [
+          {
+            "id": "01a2bafc-ef02-72ff-8506-ec1ea4be7469",
+            "key": "mass",
+            "label": "Mass",
+            "values": [
+              {
+                "id": "01a2bafc-ef02-72ff-8506-ec1f2f5a0aff",
+                "data": "2 t",
+                "source": "authored",
+                "files": [
+                  {
+                    "id": "01903f2a-0000-7000-8000-00000000f002",
+                    "kind": "upload",
+                    "fileName": "scale.png",
+                    "contentType": "image/png",
+                    "size": 100,
+                    "contentSha256": "abababababababababababababababababababababababababababababababab"
+                  }
+                ]
+              },
+              {
+                "id": "01a2bafc-ef02-72ff-8506-ec20fe21683d",
+                "data": "500 kg",
+                "source": "authored"
+              },
+              {
+                "id": "01a2bafc-ef02-72ff-8506-ec211cd955d4",
+                "data": "7 t",
+                "source": "authored",
+                "deleted": true,
+                "deletedAt": 1798433468193,
+                "deletedBy": "user-1"
+              }
+            ]
+          },
+          {
+            "id": "01a2bafc-ef02-72ff-8506-ec221837c1de",
+            "key": "total",
+            "values": [
+              {
+                "id": "01a2bafc-ef02-72ff-8506-ec230761fb38",
+                "data": "2500",
+                "source": "derived",
+                "provenance": {
+                  "expression": "a + b",
+                  "args": [
+                    {
+                      "var": "a",
+                      "source": {
+                        "kind": "property",
+                        "valueId": "01a2bafc-ef02-72ff-8506-ec1f2f5a0aff"
+                      },
+                      "value": 2000
+                    },
+                    {
+                      "var": "b",
+                      "source": {
+                        "kind": "property",
+                        "valueId": "01a2bafc-ef02-72ff-8506-ec20fe21683d"
+                      },
+                      "value": 500
+                    }
+                  ],
+                  "evalVersion": 3,
+                  "normVersion": 1,
+                  "unitSource": "inherited",
+                  "unitVerified": true,
+                  "unitCheck": "computed"
+                }
+              }
+            ]
+          },
+          {
+            "id": "01a2bafc-ef02-72ff-8506-ec24bdcbdfd2",
+            "key": "declared",
+            "values": [
+              {
+                "id": "01a2bafc-ef02-72ff-8506-ec25b6da1047",
+                "data": "2.5 t",
+                "source": "derived",
+                "provenance": {
+                  "expression": "a + b",
+                  "formulaId": "01a2bafc-eef8-73ee-b91e-3615096bfff1",
+                  "declaredUnit": "t",
+                  "unitSource": "declared",
+                  "args": [
+                    {
+                      "var": "a",
+                      "source": {
+                        "kind": "property",
+                        "valueId": "01a2bafc-ef02-72ff-8506-ec1f2f5a0aff"
+                      },
+                      "value": 2000
+                    },
+                    {
+                      "var": "b",
+                      "source": {
+                        "kind": "property",
+                        "valueId": "01a2bafc-ef02-72ff-8506-ec20fe21683d"
+                      },
+                      "value": 500
+                    }
+                  ],
+                  "evalVersion": 3,
+                  "normVersion": 1,
+                  "unitVerified": true,
+                  "unitCheck": "computed"
+                }
+              }
+            ]
+          },
+          {
+            "id": "01a2bafc-ef02-72ff-8506-ec264e29c416",
+            "key": "failed",
+            "values": [
+              {
+                "id": "01a2bafc-ef02-72ff-8506-ec27c428e7fa",
+                "data": "",
+                "source": "derived",
+                "provenance": {
+                  "expression": "(a + b) / (a - a)",
+                  "args": [
+                    {
+                      "var": "a",
+                      "source": {
+                        "kind": "property",
+                        "valueId": "01a2bafc-ef02-72ff-8506-ec1f2f5a0aff"
+                      },
+                      "value": 2000
+                    },
+                    {
+                      "var": "b",
+                      "source": {
+                        "kind": "property",
+                        "valueId": "01a2bafc-ef02-72ff-8506-ec20fe21683d"
+                      },
+                      "value": 500
+                    }
+                  ],
+                  "evalVersion": 3,
+                  "normVersion": 1,
+                  "error": {
+                    "code": "div-by-zero",
+                    "detail": "formula evaluated to a non-finite number (division by zero / overflow)"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "01a2bafc-ef02-72ff-8506-ec2888d1b704",
+            "key": "old",
+            "deleted": true,
+            "deletedAt": 1798433468193,
+            "deletedBy": "user-1",
+            "values": [
+              {
+                "id": "01a2bafc-ef02-72ff-8506-ec29c6a272ad",
+                "data": "x",
+                "source": "authored"
+              }
+            ]
+          }
+        ],
+        "files": [
+          {
+            "id": "01a2bafc-ef02-72ff-8506-ec2a8a88d3ea",
+            "kind": "reference",
+            "label": "Datasheet",
+            "reference": {
+              "url": "https://docs.test/wall"
+            }
+          },
+          {
+            "id": "01903f2a-0000-7000-8000-00000000f001",
+            "kind": "upload",
+            "fileName": "wall.png",
+            "contentType": "image/png",
+            "size": 100,
+            "contentSha256": "abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "address": {
+          "city": "Sofia",
+          "country": "BG",
+          "lat": 42.7,
+          "lng": 23.3
+        },
+        "parents": ["01a2bafc-eee9-71a9-916a-caedc18f6785"]
+      },
+      "stateProof": {
+        "leaf": {
+          "key": "5b676eb678788f4481da0e9631a041432e98fa2148092a1ac0c05226ee732327",
+          "recordHash": "e9b1e34c2b43d5a90183c602a4743b1a32ee492a6f6d230dca67d0849c3343f0"
+        },
+        "steps": [
+          {
+            "d": 0,
+            "sibling": "630f76cbe95be1cb48d9d6b5f2b06acf3a8375967e1a8724d6d1b4d1ee826e0f"
+          },
+          {
+            "d": 2,
+            "sibling": "0709c3338a43d8f35836e42a5501bc7ace014b152214c6d02560198c934a0f32"
+          }
+        ]
+      }
+    }
+  },
+  "process": {
+    "detail": {
+      "id": "01a2bafc-ef37-7c3f-8765-dc13d4eca942",
+      "name": "Cut",
+      "currentVersion": 11,
+      "properties": [
+        {
+          "id": "01a2bafc-ef37-7c3f-8765-dc146cad982a",
+          "key": "power",
+          "values": [
+            {
+              "id": "01a2bafc-ef37-7c3f-8765-dc15772f3399",
+              "data": "3 kW",
+              "source": "authored",
+              "num": 3000,
+              "unit": "W",
+              "parse": {
+                "ok": true,
+                "normVersion": 1
+              }
+            }
+          ]
+        }
+      ],
+      "inputs": [
+        {
+          "id": "01a2bafc-ef37-7c3f-8765-dc163b45baac",
+          "ref": "01a2bafc-ef01-7126-87b2-2107ed716426",
+          "refName": "Wall A",
+          "properties": [
+            {
+              "id": "01a2bafc-ef37-7c3f-8765-dc174b2857f0",
+              "key": "quantity",
+              "values": [
+                {
+                  "id": "01a2bafc-ef37-7c3f-8765-dc1826e0c367",
+                  "data": "5",
+                  "source": "authored",
+                  "num": 5,
+                  "unit": "pcs",
+                  "parse": {
+                    "ok": true,
+                    "normVersion": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "01a2bafc-ef37-7c3f-8765-dc193079e2cf",
+          "ref": "01a2bafc-ef28-7da1-b9e7-3314993c825a",
+          "refName": "Beam"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "01a2bafc-ef37-7c3f-8765-dc1ada1897aa",
+          "ref": "01a2bafc-ef28-7da1-b9e7-3314993c825a",
+          "refName": "Beam",
+          "files": [
+            {
+              "id": "01a2bafc-ef37-7c3f-8765-dc1b8e62d795",
+              "kind": "reference",
+              "label": "Plan",
+              "reference": {
+                "url": "https://docs.test/plan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "01a2bafc-ef37-7c3f-8765-dc1c66428895",
+          "ref": "01a2bafc-ef2f-73e4-9796-eac886165602",
+          "refName": "Waste",
+          "deleted": true,
+          "deletedAt": 1798433468223,
+          "deletedBy": "user-1"
+        }
+      ],
+      "createdAt": 1798433468215,
+      "updatedAt": 1798433468223,
+      "createdBy": "user-1",
+      "deleted": false,
+      "description": "Saw",
+      "createdByName": "Ann",
+      "permission": "admin",
+      "integrity": {
+        "status": "checkpointed",
+        "proven": {
+          "version": 11,
+          "checkpoint": 1
+        }
+      }
+    },
+    "proof": {
+      "entityId": "01a2bafc-ef37-7c3f-8765-dc13d4eca942",
+      "status": "checkpointed",
+      "proven": {
+        "version": 11,
+        "checkpoint": 1
+      },
+      "checkpoint": {
+        "n": 1,
+        "treeSize": 36,
+        "logRoot": "4224a8096e449a6bc8fb75ddb19267e106ae610623c0385e5a3a719001ddd73d",
+        "stateRoot": "a81098920f3fc17f50f80c5bd761042a52447bb54899e9cdbfbeb33053c72a45"
+      },
+      "record": {
+        "entityType": "process",
+        "version": 11,
+        "stateHash": "ee667293ed36fc815a0910c1785316d52ddf27b638ac646a9150d73c11ba8980",
+        "lastEventSeq": 36,
+        "deleted": false
+      },
+      "view": {
+        "name": "Cut",
+        "description": "Saw",
+        "createdAt": 1798433468215,
+        "createdBy": "user-1",
+        "updatedAt": 1798433468223,
+        "deleted": false,
+        "properties": [
+          {
+            "id": "01a2bafc-ef37-7c3f-8765-dc146cad982a",
+            "key": "power",
+            "values": [
+              {
+                "id": "01a2bafc-ef37-7c3f-8765-dc15772f3399",
+                "data": "3 kW",
+                "source": "authored"
+              }
+            ]
+          }
+        ],
+        "inputs": [
+          {
+            "id": "01a2bafc-ef37-7c3f-8765-dc163b45baac",
+            "ref": "01a2bafc-ef01-7126-87b2-2107ed716426",
+            "properties": [
+              {
+                "id": "01a2bafc-ef37-7c3f-8765-dc174b2857f0",
+                "key": "quantity",
+                "values": [
+                  {
+                    "id": "01a2bafc-ef37-7c3f-8765-dc1826e0c367",
+                    "data": "5",
+                    "source": "authored"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "01a2bafc-ef37-7c3f-8765-dc193079e2cf",
+            "ref": "01a2bafc-ef28-7da1-b9e7-3314993c825a"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "01a2bafc-ef37-7c3f-8765-dc1ada1897aa",
+            "ref": "01a2bafc-ef28-7da1-b9e7-3314993c825a",
+            "files": [
+              {
+                "id": "01a2bafc-ef37-7c3f-8765-dc1b8e62d795",
+                "kind": "reference",
+                "label": "Plan",
+                "reference": {
+                  "url": "https://docs.test/plan"
+                }
+              }
+            ]
+          },
+          {
+            "id": "01a2bafc-ef37-7c3f-8765-dc1c66428895",
+            "ref": "01a2bafc-ef2f-73e4-9796-eac886165602",
+            "deleted": true,
+            "deletedAt": 1798433468223,
+            "deletedBy": "user-1"
+          }
+        ]
+      },
+      "stateProof": {
+        "leaf": {
+          "key": "d85e6d30145f6753d4185fb434b70a4d49d8af7e93074837c3de222e517e56b6",
+          "recordHash": "f17a8cc36c7b783a4a603d804252ed8d24a2fc2873fa57943047fdaa19280219"
+        },
+        "steps": [
+          {
+            "d": 0,
+            "sibling": "c94f3d08e2c7adc245a0010dec9bafe4566bbae47b2050ef6ed84f7a4e1070ca"
+          },
+          {
+            "d": 1,
+            "sibling": "6867f19455ab7ce5d2c286d565a05b9ca649f997f0bc2165b9fa1b8439d24f1b"
+          },
+          {
+            "d": 2,
+            "sibling": "10fabf52a58c9cb7344c076f5aa213c9754b83c7a102caa9fa769c66c2392186"
+          }
+        ]
+      }
+    }
+  }
+}
