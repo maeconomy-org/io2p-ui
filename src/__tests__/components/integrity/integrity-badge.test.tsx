@@ -376,6 +376,17 @@ describe('IntegrityBadge: trust this node again', () => {
 })
 
 describe('IntegrityBadge downloads', () => {
+  it.each([
+    ['en', /even after a later change replaced that data/],
+    ['nl', /ook nadat een latere wijziging die gegevens heeft vervangen/],
+  ] as const)(
+    'warns in %s that an event proof outlives its data',
+    (locale, text) => {
+      open(CHECKPOINTED, locale)
+      expect(screen.getByText(text)).toBeInTheDocument()
+    }
+  )
+
   it('downloads the state proof and the event proof of the version on screen', () => {
     open(CHECKPOINTED)
     fireEvent.click(screen.getByTestId('integrity-download-state'))

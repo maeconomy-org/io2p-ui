@@ -10,3 +10,12 @@ export function normalNodeUrl(url: string, page: string): string {
     return url
   }
 }
+
+/** The host of the node for a file name: `:` is not allowed in one on Windows. */
+export function nodeFileLabel(url: string, page: string): string {
+  try {
+    return new URL(url || page, page).host.replace(/[^a-z0-9.-]+/gi, '_')
+  } catch {
+    return 'unknown-node'
+  }
+}

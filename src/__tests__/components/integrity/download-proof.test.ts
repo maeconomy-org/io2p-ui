@@ -7,6 +7,9 @@ import {
   saveJsonFile,
 } from '@/components/integrity/download-proof'
 
+import { nodeFileLabel } from '@/components/integrity/node-url'
+
+const NODE = 'node.test'
 const CP = { n: 7, treeSize: 90, logRoot: 'aa', stateRoot: 'bb' }
 const stateProof = {
   status: 'checkpointed',
@@ -25,16 +28,16 @@ const eventProof = {
 } as unknown as EventProofDTO
 
 describe('proofFile', () => {
-  it('names a state proof by entity and checkpoint', () => {
-    expect(proofFile('id-1', { kind: 'state', proof: stateProof }).name).toBe(
-      'io2p-proof-id-1-cp7.json'
-    )
+  it('names a state proof by node, entity and checkpoint', () => {
+    expect(
+      proofFile(NODE, 'id-1', { kind: 'state', proof: stateProof }).name
+    ).toBe('io2p-proof-node.test-id-1-cp7.json')
   })
 
-  it('names an event proof by entity, version and checkpoint', () => {
-    expect(proofFile('id-1', { kind: 'event', proof: eventProof }).name).toBe(
-      'io2p-event-proof-id-1-v3-cp7.json'
-    )
+  it('names an event proof by node, entity, version and checkpoint', () => {
+    expect(
+      proofFile(NODE, 'id-1', { kind: 'event', proof: eventProof }).name
+    ).toBe('io2p-event-proof-node.test-id-1-v3-cp7.json')
   })
 
   it.each([
@@ -43,7 +46,7 @@ describe('proofFile', () => {
   ] as const)(
     'saves the %s proof unchanged, with no wrapper',
     (kind, proof) => {
-      const { text } = proofFile('id-1', { kind, proof } as never)
+      const { text } = proofFile(NODE, 'id-1', { kind, proof } as never)
       expect(JSON.parse(text)).toEqual(proof)
     }
   )
@@ -54,8 +57,24 @@ describe('proofFile', () => {
     { status: 'checkpointed' },
   ])('refuses a proof with no checkpoint behind it: %j', (proof) => {
     expect(() =>
-      proofFile('id-1', { kind: 'state', proof: proof as EntityProofDTO })
+      proofFile(NODE, 'id-1', {
+        kind: 'state',
+        proof: proof as EntityProofDTO,
+      })
     ).toThrow(ProofNotCheckpointed)
+  })
+})
+
+describe('nodeFileLabel', () => {
+  it.each([
+    ['https://node.test/api', 'node.test'],
+    ['http://localhost:3001', 'localhost_3001'],
+    ['http://[::1]:3001', '_1_3001'],
+    ['/core', 'ui.test'],
+    ['', 'ui.test'],
+    ['http://', 'unknown-node'],
+  ])('names %j as %s', (url, label) => {
+    expect(nodeFileLabel(url, 'https://ui.test')).toBe(label)
   })
 })
 

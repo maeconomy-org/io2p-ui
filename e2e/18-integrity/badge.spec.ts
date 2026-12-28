@@ -155,14 +155,14 @@ test.describe('18 - integrity badge', () => {
     await page.getByTestId('integrity-badge').click()
 
     const state = await savedJson(page, 'integrity-download-state')
-    expect(state.name).toMatch(/^io2p-proof-[\w-]+-cp\d+\.json$/)
+    expect(state.name).toMatch(/^io2p-proof-[\w.-]+-cp\d+\.json$/)
     expect(state.body.status).toBe('checkpointed')
     expect(state.name).toContain(`-cp${state.body.checkpoint.n}.json`)
     expect(state.body).toHaveProperty('stateProof')
     expect(state.body).not.toHaveProperty('proof')
 
     const event = await savedJson(page, 'integrity-download-event')
-    expect(event.name).toMatch(/^io2p-event-proof-[\w-]+-v\d+-cp\d+\.json$/)
+    expect(event.name).toMatch(/^io2p-event-proof-[\w.-]+-v\d+-cp\d+\.json$/)
     expect(event.body.status).toBe('checkpointed')
     expect(event.name).toContain(`-v${event.body.event.version}-`)
     expect(event.body).toHaveProperty('proof')

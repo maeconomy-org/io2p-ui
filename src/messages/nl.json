@@ -2044,7 +2044,7 @@
     "download": {
       "state": "Bewijs downloaden",
       "event": "Gebeurtenisbewijs v{version}",
-      "note": "Voor een externe verificateur. Het bestand bevat de gegevens van deze entiteit, en het gebeurtenisbewijs ook de id's van de mensen die de wijziging maakten. Deel het alleen met iemand die die mag zien.",
+      "note": "Voor een externe verificateur. Het bestand bevat de gegevens van deze entiteit, en het gebeurtenisbewijs ook de id's van de mensen die de wijziging maakten. Een gebeurtenisbewijs blijft de gegevens van zijn versie tonen, ook nadat een latere wijziging die gegevens heeft vervangen. Deel het alleen met iemand die dit mag zien. De bestandsnaam toont met welke node u moet vergelijken.",
       "notCheckpointed": "Deze versie is gewijzigd sinds u ze opende. Open ze opnieuw en probeer het nog eens.",
       "replaced": "Een nieuwere versie heeft deze vervangen. Alleen wie deze gegevens mag bewerken, kan het bewijs van een oudere versie downloaden.",
       "mismatch": "Deze gegevens komen niet overeen met het logboek. Vertrouw ze niet. Er is geen bewijs om te downloaden.",

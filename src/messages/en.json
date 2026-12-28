@@ -2044,7 +2044,7 @@
     "download": {
       "state": "Download proof",
       "event": "Event proof v{version}",
-      "note": "For an outside verifier. The file holds this entity's data, and the event proof also holds the ids of the people who made the change. Share it only with someone allowed to see them.",
+      "note": "For an outside verifier. The file holds this entity's data, and the event proof also holds the ids of the people who made the change. An event proof keeps showing the data of its version, even after a later change replaced that data. Share it only with someone allowed to see this. The file name shows the node to compare with.",
       "notCheckpointed": "This version changed since you opened it. Reopen it and try again.",
       "replaced": "A newer version replaced this one. Only people who can edit this data can download the proof of an older version.",
       "mismatch": "This data does not match the log. Do not trust it. There is no proof to download.",

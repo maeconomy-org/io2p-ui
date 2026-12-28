@@ -13,6 +13,7 @@ import {
   saveJsonFile,
   type ProofDownload,
 } from '@/components/integrity/download-proof'
+import { nodeFileLabel } from '@/components/integrity/node-url'
 import {
   checkIntegrity,
   type IntegrityCheck,
@@ -23,6 +24,12 @@ import { useIomClient } from '@/lib/io2p'
 import { logger } from '@/lib/observability/logger'
 
 export type { IntegrityEntityKind }
+
+/** The configured node URL, and the page that a relative or an empty one resolves against. */
+const nodeUrl = (): [url: string, page: string] => [
+  getCachedConfig()?.coreBaseUrl ?? '',
+  window.location.origin,
+]
 
 interface VerifyRequest {
   shown: ShownEntity
@@ -53,11 +60,7 @@ export function useVerifyIntegrity(
         shown: request.shown,
         verify,
         trustAgain: request.trustAgain,
-        pin: localPinStore(
-          () => window.localStorage,
-          getCachedConfig()?.coreBaseUrl ?? '',
-          window.location.origin
-        ),
+        pin: localPinStore(() => window.localStorage, ...nodeUrl()),
         fetchProof: () => entities.proof(id),
         fetchConsistency: (from, to) =>
           client.checkpoints.consistency(from, to),
@@ -93,7 +96,7 @@ export function useDownloadProof(kind: IntegrityEntityKind, id: string) {
               kind: 'event',
               proof: await entities.versionProof(id, request.version),
             }
-      const file = proofFile(id, download)
+      const file = proofFile(nodeFileLabel(...nodeUrl()), id, download)
       saveJsonFile(file.name, file.text)
       return file.name
     },

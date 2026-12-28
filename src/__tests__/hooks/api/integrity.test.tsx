@@ -199,9 +199,9 @@ describe('useDownloadProof', () => {
     client.objects.proof.mockResolvedValue(proof)
     const result = await runDownload('object', { kind: 'state' })
     expect(client.objects.proof).toHaveBeenCalledWith('id-1')
-    expect(result.current.data).toBe('io2p-proof-id-1-cp4.json')
+    expect(result.current.data).toBe('io2p-proof-node.test-id-1-cp4.json')
     const [name, text] = saveJsonFile.mock.calls[0] as [string, string]
-    expect(name).toBe('io2p-proof-id-1-cp4.json')
+    expect(name).toBe('io2p-proof-node.test-id-1-cp4.json')
     expect(JSON.parse(text)).toEqual(proof)
   })
 
@@ -215,7 +215,7 @@ describe('useDownloadProof', () => {
     expect(client.processes.versionProof).toHaveBeenCalledWith('id-1', 3)
     expect(client.objects.versionProof).not.toHaveBeenCalled()
     expect(saveJsonFile.mock.calls[0]?.[0]).toBe(
-      'io2p-event-proof-id-1-v3-cp4.json'
+      'io2p-event-proof-node.test-id-1-v3-cp4.json'
     )
   })
 
