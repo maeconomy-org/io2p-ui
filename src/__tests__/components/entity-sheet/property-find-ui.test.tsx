@@ -14,18 +14,20 @@ vi.mock('next-intl', () => ({
 vi.mock('@/components/entity-sheet/fields/property-read-view', () => ({
   PropertyReadView: ({
     properties,
-    siblingSource,
+    visible,
   }: {
     properties: Array<{ key: string }>
-    siblingSource?: Array<{ key: string }>
+    visible?: ReadonlySet<{ key: string }>
   }) => (
     <div>
       <ul data-testid="shown">
-        {properties.map((p) => (
-          <li key={p.key}>{p.key}</li>
-        ))}
+        {properties
+          .filter((p) => !visible || visible.has(p))
+          .map((p) => (
+            <li key={p.key}>{p.key}</li>
+          ))}
       </ul>
-      <p data-testid="siblings">{(siblingSource ?? []).length}</p>
+      <p data-testid="all">{properties.length}</p>
     </div>
   ),
 }))
@@ -71,9 +73,9 @@ describe('PropertyFields read view with a find text', () => {
     expect(screen.getByTestId('shown').textContent).toBe('supplier')
   })
 
-  it('keeps every property available for the labels of formula inputs', () => {
+  it('hands the read view every property, so totals and formula inputs still read them all', () => {
     renderFields('berg')
-    expect(screen.getByTestId('siblings').textContent).toBe('2')
+    expect(screen.getByTestId('all').textContent).toBe('2')
   })
 
   it('shows nothing, not an empty-state, when nothing matches', () => {

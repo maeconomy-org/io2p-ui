@@ -338,20 +338,21 @@ export function PropertyFields({
 
   if (!editing) {
     const all = readProperties ?? []
-    const shown = find ? filterProperties(all, find, locale) : all
+    const searching = !!find?.trim()
+    const shown = searching ? filterProperties(all, find, locale) : all
     // The page says "no match" itself, so an empty list must not add its own "no properties".
-    if (find?.trim() && shown.length === 0) return null
+    if (searching && shown.length === 0) return null
     return (
       <PropertyReadView
-        properties={shown}
+        properties={all}
+        visible={searching ? new Set(shown) : undefined}
         derivedValues={derivedValues}
         rollups={rollups}
         entityId={entityId}
         onFileChange={patchFile}
         allowFiles={allowFiles}
         allowViewToggle={allowViewToggle}
-        // A formula input is named by looking it up here, and a hidden property is still one.
-        siblingSource={siblingSource ?? (shown === all ? undefined : all)}
+        siblingSource={siblingSource}
         heading={allowViewToggle ? label : undefined}
       />
     )
