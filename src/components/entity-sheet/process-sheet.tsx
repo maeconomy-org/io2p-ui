@@ -51,17 +51,30 @@ export function ProcessSheet({
 
   const processes = useProcesses()
   const {
-    data: process,
+    data: latest,
+    dataUpdatedAt,
     isLoading,
     refetch,
   } = processes.useGet(processId ?? undefined, {
     enrichFiles: true,
     includeDeleted: true,
   })
-  const loading = !isCreate && (isLoading || !process)
+  const loading = !isCreate && (isLoading || !latest)
 
   const [editing, setEditing] = useState(isCreate || initialEditing)
   const [template, setTemplate] = useState<TemplateChoice | null>(null)
+  const {
+    form,
+    loaded: process,
+    submit,
+    isSubmitting,
+  } = useProcessForm(latest, {
+    readAt: dataUpdatedAt,
+    onSaved: () => {
+      setEditing(false)
+      if (isCreate) onOpenChange(false)
+    },
+  })
   const isDeleted = !!process?.deleted
   const permission = process?.permission
   const editable = canEdit(permission)
@@ -79,13 +92,6 @@ export function ProcessSheet({
   const lifecycle = useEntityLifecycle(processes, 'Process', () =>
     setEditing(false)
   )
-
-  const { form, submit, isSubmitting } = useProcessForm(process, {
-    onSaved: () => {
-      setEditing(false)
-      if (isCreate) onOpenChange(false)
-    },
-  })
 
   const { dirtyFields, errors, isDirty } = form.formState
   const draft = form.watch()

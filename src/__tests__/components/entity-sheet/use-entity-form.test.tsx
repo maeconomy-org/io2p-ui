@@ -597,6 +597,81 @@ describe('useEntityForm', () => {
     )
   })
 
+  describe('a new answer for the entity on screen', () => {
+    function mount(first: ObjectDTO) {
+      return renderHook(
+        ({ e, readAt }: { e: ObjectDTO; readAt: number }) =>
+          useEntityForm(e, { readAt }),
+        { wrapper: makeWrapper(), initialProps: { e: first, readAt: 1 } }
+      )
+    }
+    const type = (hook: ReturnType<typeof mount>, name: string) =>
+      act(() =>
+        hook.result.current.form.setValue('name', name, { shouldDirty: true })
+      )
+
+    it('fills the form again, also at the same version', () => {
+      const hook = mount(entity({ name: 'False name' }))
+      const truth = entity({ name: 'True name' })
+      hook.rerender({ e: truth, readAt: 2 })
+      expect(hook.result.current.form.getValues('name')).toBe('True name')
+      expect(hook.result.current.loaded).toBe(truth)
+    })
+
+    it('waits while the form holds unsaved changes, and comes in on Cancel', () => {
+      const first = entity()
+      const hook = mount(first)
+      type(hook, 'My edit')
+      const newer = entity({ name: 'Their edit', currentVersion: 4 })
+      hook.rerender({ e: newer, readAt: 2 })
+      expect(hook.result.current.form.getValues('name')).toBe('My edit')
+      expect(hook.result.current.loaded).toBe(first)
+
+      act(() => hook.result.current.form.reset())
+      expect(hook.result.current.form.getValues('name')).toBe('Their edit')
+      expect(hook.result.current.loaded).toBe(newer)
+    })
+
+    it('saves unsaved changes against the version they were made on', async () => {
+      objects.update.mockResolvedValue(entity({ currentVersion: 5 }))
+      const hook = mount(entity())
+      type(hook, 'My edit')
+      hook.rerender({
+        e: entity({ description: 'Theirs', currentVersion: 4 }),
+        readAt: 2,
+      })
+      await act(async () => {
+        await hook.result.current.submit()
+      })
+      expect(objects.update).toHaveBeenCalledWith(
+        'o1',
+        { name: 'My edit' },
+        { ifMatch: 3 }
+      )
+    })
+
+    it('replaces unsaved changes of another entity', () => {
+      const hook = mount(entity())
+      type(hook, 'My edit')
+      hook.rerender({ e: entity({ id: 'o2', name: 'Other' }), readAt: 2 })
+      expect(hook.result.current.form.getValues('name')).toBe('Other')
+    })
+
+    it('replaces a save that the node did not keep', async () => {
+      objects.update.mockResolvedValue(entity())
+      const hook = mount(entity())
+      type(hook, 'Lost edit')
+      await act(async () => {
+        await hook.result.current.submit()
+      })
+      expect(hook.result.current.form.getValues('name')).toBe('Lost edit')
+
+      hook.rerender({ e: entity(), readAt: 2 })
+      expect(hook.result.current.form.getValues('name')).toBe('Wall A')
+      expect(hook.result.current.form.formState.isDirty).toBe(false)
+    })
+  })
+
   /**
    * A pick sits in `files` as a LOCAL draft until the queue finishes the bytes; the refetch that
    * follows is the only thing that turns it into the real, previewable file. So the reload must

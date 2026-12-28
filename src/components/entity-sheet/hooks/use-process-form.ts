@@ -1,7 +1,5 @@
 'use client'
 
-import { useMemo } from 'react'
-import { useForm } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { ProcessDTO } from 'io2p-client'
@@ -12,7 +10,6 @@ import { useIomClient } from '@/lib/io2p'
 import { iomStatus, saveErrorMessage } from '@/lib/io2p-errors'
 import { logger } from '@/lib/observability/logger'
 import {
-  type EntityDraft,
   findEmptyPropertyKey,
   findEmptyFlowPropertyKey,
   hasPendingUploads,
@@ -27,8 +24,11 @@ import {
 } from '@/lib/entity'
 import { refuseLongDescription } from './refuse-long-description'
 import { refuseLongName } from './refuse-long-name'
+import { useLoadedForm } from './use-loaded-form'
 
 export interface UseProcessFormOptions {
+  /** When the process was read, so a read that brings the same data still counts as one. */
+  readAt?: number
   onSaved?: (id: string) => void
 }
 
@@ -42,41 +42,22 @@ export interface UseProcessFormOptions {
  * process needs at least one input AND one output.
  */
 export function useProcessForm(
-  process?: ProcessDTO | null,
+  latest?: ProcessDTO | null,
   options: UseProcessFormOptions = {}
 ) {
-  const { onSaved } = options
+  const { readAt, onSaved } = options
   const t = useTranslations()
   const client = useIomClient()
   const uploadQueue = useOptionalUploadQueue()
 
-  const loadedKey = process ? `${process.id}:${process.currentVersion}` : 'new'
-
-  /**
-   * `values`, not a `reset` in an effect — the same ordering `useTemplateForm` documents.
-   *
-   * The row's Edit action opens the sheet in EDIT mode while the fetch is still in flight, so the
-   * Details inputs mount in the very commit the process arrives. A `reset` fired from an effect at
-   * that point drops every registered ref (`_fields = {}`), leaving Name blank and Description dead:
-   * typing dirtied nothing and Save never enabled. `values` resets with `keepFieldsRef`, so the
-   * mounted inputs keep their refs and take the loaded value.
-   *
-   * MEMOISED on `loadedKey`: `processToDraft` mints a new object every render, and `values` re-syncs
-   * whenever the reference changes — unmemoised it would wipe the draft on every keystroke.
-   *
-   * NO `resetOptions: { keepDirtyValues: true }`. It reads plausible and it silently breaks uploads:
-   * a pending pick sits in `files` as a local draft, so on the refetch that follows the upload RHF
-   * keeps that draft and drops the server's real file. The row never appears.
-   */
-  const values = useMemo(
-    () => (process ? processToDraft(process) : EMPTY_PROCESS_DRAFT),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [loadedKey]
-  )
-
-  const form = useForm<EntityDraft>({
-    defaultValues: values,
-    values,
+  const {
+    form,
+    loaded: process,
+    markSaved,
+  } = useLoadedForm({
+    latest: latest ?? null,
+    readAt,
+    toDraft: (from) => (from ? processToDraft(from) : EMPTY_PROCESS_DRAFT),
   })
 
   const { useCreate, useUpdate } = useProcesses()
@@ -186,12 +167,14 @@ export function useProcessForm(
     const tasks = uploadTasksFrom(resolveProcessUploadTargets(committed, draft))
     if (tasks.length > 0) uploadQueue?.enqueue(tasks)
 
-    form.reset(form.getValues())
+    markSaved()
     onSaved?.(committed.id)
   })
 
   return {
     form,
+    /** The process the form was loaded from: draw this one, not the newest answer. */
+    loaded: process,
     submit,
     isEditing: !!process,
     isSubmitting: form.formState.isSubmitting,

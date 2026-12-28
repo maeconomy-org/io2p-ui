@@ -70,21 +70,15 @@ export function EntitySheet({
   const { userId } = useAuth()
   // OBJECT_DETAIL_READ, not a literal: the hover prefetch keys on these exact options.
   const {
-    data: entity,
+    data: latest,
+    dataUpdatedAt,
     isLoading,
     refetch,
   } = objects.useGet(entityId ?? undefined, OBJECT_DETAIL_READ)
-  const loading = !isCreate && (isLoading || !entity)
+  const loading = !isCreate && (isLoading || !latest)
 
   const [editing, setEditing] = useState(isCreate)
 
-  // A soft-deleted object is shown, not hidden — but it can't be edited until it's restored.
-  const isDeleted = !!entity?.deleted
-  // The node's own verdict, so a viewer shared at `write` keeps Edit while one shared at `read`
-  // loses it — an ownership test would get the first of those wrong. Absent on a create, and on a
-  // node predating the field, where the ladder reads it as unrestricted.
-  const permission = entity?.permission
-  const editable = canEdit(permission)
   const lifecycle = useEntityLifecycle(objects, 'Object', () =>
     setEditing(false)
   )
@@ -98,7 +92,13 @@ export function EntitySheet({
   }, [isCreate, draftId, getDraft])
 
   const sheetDraft = useSheetDraft(drafts, draftId)
-  const { form, submit, isSubmitting } = useEntityForm(entity, {
+  const {
+    form,
+    loaded: entity,
+    submit,
+    isSubmitting,
+  } = useEntityForm(latest, {
+    readAt: dataUpdatedAt,
     defaultParentIds,
     resumeDraft,
     onSaved: (_id, addedParents) => {
@@ -111,6 +111,14 @@ export function EntitySheet({
     },
     onKeyReused: () => writeDraft(),
   })
+
+  // A soft-deleted object is shown, not hidden — but it can't be edited until it's restored.
+  const isDeleted = !!entity?.deleted
+  // The node's own verdict, so a viewer shared at `write` keeps Edit while one shared at `read`
+  // loses it — an ownership test would get the first of those wrong. Absent on a create, and on a
+  // node predating the field, where the ladder reads it as unrestricted.
+  const permission = entity?.permission
+  const editable = canEdit(permission)
 
   const writeDraft = () => {
     const values = form.getValues()

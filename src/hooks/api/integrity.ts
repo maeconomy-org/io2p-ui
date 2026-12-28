@@ -5,7 +5,7 @@ import { useMutation } from '@tanstack/react-query'
 
 import { localPinStore } from '@/components/integrity/checkpoint-pin'
 import {
-  shownPrint,
+  sameShown,
   type ShownEntity,
 } from '@/components/integrity/compare-shown'
 import {
@@ -33,7 +33,6 @@ const nodeUrl = (): [url: string, page: string] => [
 
 interface VerifyRequest {
   shown: ShownEntity
-  print: string
   trustAgain: boolean
 }
 
@@ -49,7 +48,6 @@ export function useVerifyIntegrity(
   shown: ShownEntity
 ) {
   const client = useIomClient()
-  const print = useMemo(() => shownPrint(shown), [shown])
   const mutation = useMutation<IntegrityCheck, Error, VerifyRequest>({
     mutationFn: async (request) => {
       const { id } = request.shown
@@ -70,10 +68,14 @@ export function useVerifyIntegrity(
     },
     onError: (err) => logger.warn('integrity_verify_failed', { err, kind }),
   })
-  const current = mutation.variables?.print === print
+  const checked = mutation.variables?.shown
+  const current = useMemo(
+    () => !!checked && sameShown(checked, shown),
+    [checked, shown]
+  )
   return {
     run: ({ trustAgain = false }: { trustAgain?: boolean } = {}) =>
-      mutation.mutate({ shown, print, trustAgain }),
+      mutation.mutate({ shown, trustAgain }),
     isPending: current && mutation.isPending,
     check: current ? mutation.data : undefined,
     error: current ? mutation.error : null,

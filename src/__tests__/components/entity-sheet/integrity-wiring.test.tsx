@@ -1,114 +1,184 @@
 /**
- * Verify is only about the screen when the sheet hands the badge the very entity it renders, and
- * a reload must not run over a draft.
+ * Verify is only about the screen when the sheet checks the very data it draws. The sheet, its
+ * form, the queries and the check are real here; only the node and the proof math are not.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { useForm } from 'react-hook-form'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { NextIntlClientProvider } from 'next-intl'
+import type { ReactElement } from 'react'
 
-import { EMPTY_PROCESS_DRAFT } from '@/lib/entity/process'
+import en from '@/messages/en.json'
 
-const badge = vi.hoisted(() => ({ props: [] as Record<string, unknown>[] }))
-vi.mock('@/components/integrity/integrity-badge', () => ({
-  IntegrityBadge: (props: Record<string, unknown>) => {
-    badge.props.push(props)
-    return null
-  },
-}))
-vi.mock('@/components/entity-sheet/entity-sheet-shell', () => ({
-  EntitySheetShell: ({ status }: { status: ReactNode }) => status,
-}))
+const CP = { n: 4, treeSize: 50, logRoot: 'aa', stateRoot: 'bb' }
 
-const QUERY = vi.hoisted(() => ({
-  data: {
-    id: 'id-1',
-    name: 'Wall',
-    currentVersion: 3,
-    properties: [],
-    inputs: [],
-    outputs: [],
-    integrity: { status: 'checkpointed' },
-  },
-  isLoading: false,
-  refetch: () => Promise.resolve(),
+const node = vi.hoisted(() => {
+  const resource = () => ({ get: vi.fn(), proof: vi.fn(), update: vi.fn() })
+  return { objects: resource(), processes: resource() }
+})
+vi.mock('@/lib/io2p', () => {
+  const waiting = () =>
+    new Proxy({}, { get: () => () => new Promise(() => {}) })
+  const over = (known: object, rest: object) =>
+    new Proxy(rest, {
+      get: (target, key) => Reflect.get(known, key) ?? Reflect.get(target, key),
+    })
+  const client = {
+    objects: over(node.objects, waiting()),
+    processes: over(node.processes, waiting()),
+    checkpoints: { proof: async () => ({}) },
+  }
+  const all = over(client, new Proxy({}, { get: () => waiting() }))
+  return { useIomClient: () => all }
+})
+vi.mock('io2p-client/verify', () => ({
+  verifyEntityProof: async () => ({ ok: true, checkpoint: CP }),
+  verifyConsistency: vi.fn(),
+  verifyCheckpointProof: async () => ({
+    ok: false,
+    reason: 'not-checkpointed',
+  }),
+  sameCheckpoint: () => true,
 }))
-const REST = vi.hoisted(() => ({ data: undefined, mutateAsync: () => {} }))
-const hooks = vi.hoisted(
-  () => () =>
-    new Proxy(
-      {},
-      {
-        get: (_t, key) =>
-          key === 'then' ? undefined : () => (key === 'useGet' ? QUERY : REST),
-      }
-    )
-)
-
-function useDraftForm() {
-  const form = useForm({ defaultValues: EMPTY_PROCESS_DRAFT })
-  return { form, submit: vi.fn(), isSubmitting: false }
-}
-vi.mock('@/components/entity-sheet/hooks/use-entity-form', () => ({
-  useEntityForm: () => useDraftForm(),
-}))
-vi.mock('@/components/entity-sheet/hooks/use-process-form', () => ({
-  useProcessForm: () => useDraftForm(),
-}))
-vi.mock('@/components/entity-sheet/hooks/use-entity-lifecycle', () => ({
-  useEntityLifecycle: () => hooks(),
-}))
-vi.mock('@/components/entity-sheet/hooks/use-sheet-draft', () => ({
-  useSheetDraft: () => hooks(),
-}))
-vi.mock('@/hooks/api/entities', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  useObjects: () => hooks(),
-  useProcesses: () => hooks(),
-}))
-vi.mock('@/hooks/api/rollup-rules', () => ({ useRollupRules: () => hooks() }))
-vi.mock('@/hooks/drafts', () => ({ useObjectDrafts: () => hooks() }))
 vi.mock('@/contexts/auth-context', () => ({
   useAuth: () => ({ userId: 'u1' }),
 }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+vi.mock('@/contexts/query-context', () => ({
+  useAppConfig: () => ({ maxAttachmentSizeMB: 1024 }),
+}))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/objects',
+}))
 
 import { EntitySheet } from '@/components/entity-sheet/entity-sheet'
 import { ProcessSheet } from '@/components/entity-sheet/process-sheet'
 
-beforeEach(() => {
-  badge.props.length = 0
+const view = (value: string) => ({
+  name: 'Wall',
+  createdAt: 1,
+  createdBy: 'u1',
+  updatedAt: 1,
+  properties: [{ id: 'p1', key: 'load', values: [{ id: 'v1', data: value }] }],
+  files: [],
+  parents: [],
+  inputs: [],
+  outputs: [],
+})
+const answer = (value: string, over: object = {}) => ({
+  id: 'id-1',
+  currentVersion: 3,
+  permission: 'admin',
+  integrity: {
+    status: 'checkpointed',
+    proven: { version: 3, checkpoint: 4 },
+  },
+  ...view(value),
+  ...over,
+})
+const proof = (kind: string, value: string) => ({
+  record: { entityType: kind, version: 3 },
+  view: view(value),
 })
 
-describe('the integrity badge of a sheet', () => {
-  it.each([
-    [
-      'object',
-      () => <EntitySheet open onOpenChange={vi.fn()} entityId="id-1" />,
-    ],
-    [
-      'process',
-      () => <ProcessSheet open onOpenChange={vi.fn()} processId="id-1" />,
-    ],
-  ])('gets the %s on screen and its reload', (kind, sheet) => {
-    render(sheet())
-    const props = badge.props.at(-1)
-    expect(props).toMatchObject({ kind, editing: false })
-    expect(props?.entity).toBe(QUERY.data)
-    expect(props?.onReload).toBe(QUERY.refetch)
+function open(sheet: ReactElement) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  render(
+    <QueryClientProvider client={queryClient}>
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        {sheet}
+      </NextIntlClientProvider>
+    </QueryClientProvider>
+  )
+  return queryClient
+}
+
+const result = () => screen.findByTestId('integrity-result')
+
+/** Leaves an unsaved name in the form. */
+async function rename(name: string) {
+  fireEvent.click(await screen.findByTestId('sheet-edit'))
+  fireEvent.mouseDown(screen.getByTestId('sheet-tab-details'), { button: 0 })
+  fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), {
+    target: { value: name },
+  })
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  localStorage.clear()
+})
+
+describe.each([
+  [
+    'object',
+    node.objects,
+    () => <EntitySheet open onOpenChange={vi.fn()} entityId="id-1" />,
+  ],
+  [
+    'process',
+    node.processes,
+    () => <ProcessSheet open onOpenChange={vi.fn()} processId="id-1" />,
+  ],
+])('the check in the %s sheet', (kind, resource, sheet) => {
+  it('stays on the version that an open edit started from', async () => {
+    resource.get.mockResolvedValue(answer('2 t'))
+    resource.proof.mockResolvedValue({
+      ...proof(kind, '2 t'),
+      record: { entityType: kind, version: 4 },
+    })
+    const queryClient = open(sheet())
+    await rename('My edit')
+
+    resource.get.mockResolvedValue(
+      answer('2 t', { name: 'Theirs', currentVersion: 4 })
+    )
+    // Not awaited: it also waits for the queries that this node never answers.
+    act(() => void queryClient.invalidateQueries())
+    await waitFor(() =>
+      expect(
+        queryClient
+          .getQueryCache()
+          .getAll()
+          .map((query) => (query.state.data as { name?: string })?.name)
+      ).toContain('Theirs')
+    )
+    expect(screen.getByRole('textbox', { name: /^Name/ })).toHaveValue(
+      'My edit'
+    )
+    expect(screen.getByRole('heading', { name: 'Wall' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('integrity-badge'))
+    fireEvent.click(screen.getByTestId('integrity-verify'))
+    expect(await result()).toHaveTextContent(
+      'You see version 3, and the proof is for version 4.'
+    )
   })
 
-  it('knows that the form holds a draft', () => {
-    render(
-      <ProcessSheet
-        open
-        onOpenChange={vi.fn()}
-        processId="id-1"
-        initialEditing
-      />
+  it('is about the drawn value, also after the data is loaded again', async () => {
+    resource.get
+      .mockResolvedValueOnce(answer('9 false'))
+      .mockResolvedValue(answer('2 true'))
+    resource.proof.mockResolvedValue(proof(kind, '2 true'))
+    open(sheet())
+
+    expect(await screen.findByText('9 false')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('integrity-badge'))
+    fireEvent.click(screen.getByTestId('integrity-verify'))
+    expect(await result()).toHaveTextContent('Do not trust it.')
+
+    fireEvent.click(screen.getByTestId('integrity-reload'))
+    expect(await screen.findByText('2 true')).toBeInTheDocument()
+    expect(screen.queryByText('9 false')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('integrity-verify'))
+    await waitFor(() =>
+      expect(screen.getByTestId('integrity-badge')).toHaveTextContent(
+        'Verified'
+      )
     )
-    expect(badge.props.at(-1)).toMatchObject({ editing: true })
   })
 })

@@ -3,7 +3,7 @@ import type { ObjectDTO, ProcessDTO } from 'io2p-client'
 
 import {
   shownDifferences,
-  shownPrint,
+  sameShown,
   type ShownArea,
 } from '@/components/integrity/compare-shown'
 
@@ -433,22 +433,21 @@ describe('shownDifferences: data the proof does not hold', () => {
   })
 })
 
-describe('shownPrint', () => {
-  const print = (shown: object) => shownPrint(shown as ObjectDTO)
+describe('sameShown', () => {
+  const same = (shown: object | null) =>
+    sameShown(objectShown() as unknown as ObjectDTO, shown as ObjectDTO | null)
 
-  it('stays the same when only the short-lived links are new', () => {
+  it('is true when only the short-lived links are new', () => {
     const later = objectShown()
     later.cover.thumbnailUrl = 'https://s3.test/1?X-Amz-Signature=2'
     later.files[0].thumbnailUrl = 'https://s3.test/1?X-Amz-Signature=2'
-    expect(print(later)).toBe(print(objectShown()))
+    expect(same(later)).toBe(true)
   })
 
-  it('changes with the data and with the version', () => {
-    expect(print({ ...objectShown(), name: 'B' })).not.toBe(
-      print(objectShown())
-    )
-    expect(print({ ...objectShown(), currentVersion: 5 })).not.toBe(
-      print(objectShown())
-    )
+  it('is false for other data, another version and no data', () => {
+    expect(same({ ...objectShown(), name: 'B' })).toBe(false)
+    expect(same({ ...objectShown(), currentVersion: 5 })).toBe(false)
+    expect(same(null)).toBe(false)
+    expect(sameShown(null, null)).toBe(true)
   })
 })

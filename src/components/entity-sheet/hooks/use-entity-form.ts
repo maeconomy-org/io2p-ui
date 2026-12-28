@@ -1,7 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { ObjectDTO } from 'io2p-client'
@@ -26,6 +25,7 @@ import {
 } from '@/lib/entity'
 import { refuseLongDescription } from './refuse-long-description'
 import { refuseLongName } from './refuse-long-name'
+import { useLoadedForm } from './use-loaded-form'
 
 const EMPTY_DRAFT: EntityDraft = {
   name: '',
@@ -36,6 +36,8 @@ const EMPTY_DRAFT: EntityDraft = {
 }
 
 export interface UseEntityFormOptions {
+  /** When the entity was read, so a read that brings the same data still counts as one. */
+  readAt?: number
   /** Parents to preset on a create draft (e.g. the "add child" flow). */
   defaultParentIds?: string[]
   /**
@@ -73,10 +75,11 @@ export interface UseEntityFormOptions {
  * handler would skip the post-save reset after a mere upload failure and pretend the save didn't happen.
  */
 export function useEntityForm(
-  entity?: ObjectDTO | null,
+  latest?: ObjectDTO | null,
   options: UseEntityFormOptions = {}
 ) {
-  const { defaultParentIds, resumeDraft, onSaved, onKeyReused } = options
+  const { readAt, defaultParentIds, resumeDraft, onSaved, onKeyReused } =
+    options
   const t = useTranslations()
   const client = useIomClient()
   // Optional so the hook still renders outside the provider (tests, isolated usage).
@@ -86,34 +89,15 @@ export function useEntityForm(
   const blankOrResumed = (): EntityDraft =>
     resumeDraft?.draft ?? { ...EMPTY_DRAFT, parentIds: defaultParentIds ?? [] }
 
-  // Reload the form whenever a different entity (or a newer version after save) arrives.
-  const loadedKey = entity
-    ? `${entity.id}:${entity.currentVersion}`
-    : `new:${resumeDraft?.id ?? ''}`
-
-  /**
-   * `values`, not a `reset` in an effect — the ordering `useTemplateForm` and `useProcessForm` both
-   * document. A sheet opened straight in edit mode mounts its inputs in the commit the entity
-   * arrives, and a reset fired from an effect there drops every registered ref, leaving the fields
-   * blank and unable to dirty.
-   *
-   * MEMOISED on `loadedKey`: `dtoToDraft` mints a new object every render, and `values` re-syncs
-   * whenever the reference changes — unmemoised it would wipe the draft on every keystroke.
-   *
-   * NO `resetOptions: { keepDirtyValues: true }`. It reads plausible and it silently breaks uploads:
-   * a pending pick sits in `files` as a local draft, so on the refetch that follows the upload RHF
-   * keeps that draft and drops the server's real file. The row never appears — FI7, FI10, FI13 and
-   * L18 all went red on exactly that.
-   */
-  const values = useMemo(
-    () => (entity ? dtoToDraft(entity) : blankOrResumed()),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [loadedKey]
-  )
-
-  const form = useForm<EntityDraft>({
-    defaultValues: values,
-    values,
+  const {
+    form,
+    loaded: entity,
+    markSaved,
+  } = useLoadedForm({
+    latest: latest ?? null,
+    readAt,
+    toDraft: (from) => (from ? dtoToDraft(from) : blankOrResumed()),
+    blankKey: resumeDraft?.id,
   })
 
   const { useCreate, useUpdate } = useObjects()
@@ -228,15 +212,14 @@ export function useEntityForm(
       : []
 
     attachUploads(committed, draft)
-    // Clear the dirty baseline so the tab dot / unsaved bar reset immediately. A body change bumps the
-    // version → the load effect re-syncs to the server truth (file ids/thumbnails); a file-only save
-    // (no version bump) has no reload, so this reset is what clears the dot.
-    form.reset(form.getValues())
+    markSaved()
     onSaved?.(committed.id, addedParents)
   })
 
   return {
     form,
+    /** The entity the form was loaded from: draw this one, not the newest answer. */
+    loaded: entity,
     submit,
     isEditing: !!entity,
     // RHF holds this true for the WHOLE async handler, so it covers the post-save upload phase too —

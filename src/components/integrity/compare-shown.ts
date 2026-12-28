@@ -152,9 +152,15 @@ export function shownDifferences(
 /** New on every read of unchanged data, so they must not end a result. */
 const VOLATILE = new Set(['thumbnailUrl', 'downloadUrl', 'integrity'])
 
-/** Changes when the data on screen changes: a check result belongs to one print. */
-export function shownPrint(shown: ShownEntity): string {
-  return JSON.stringify(shown, (key, value: unknown) =>
+const print = (shown: ShownEntity) =>
+  JSON.stringify(shown, (key, value: unknown) =>
     VOLATILE.has(key) ? undefined : value
   )
+
+/** Whether two reads hold the same data for a user. */
+export function sameShown(
+  a: ShownEntity | null | undefined,
+  b: ShownEntity | null | undefined
+): boolean {
+  return a === b || (!!a && !!b && print(a) === print(b))
 }
