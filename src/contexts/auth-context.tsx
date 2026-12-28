@@ -154,8 +154,6 @@ export function useAuth() {
   })
 
   const logout = async () => {
-    // Clear cached server state synchronously so the login screen can't flash
-    // the previous user's data, then sign out at the issuer.
     signingOut = true
     // `clear()` drops the DATA but leaves observers subscribed, so every mounted
     // query on the page refetches against the session being torn down. Cancelling
@@ -163,11 +161,9 @@ export function useAuth() {
     // there is nothing mounted to refetch — the `signingOut` guard only ever
     // covered `/me`, and each new protected query would need its own.
     await queryClient.cancelQueries()
-    clearCoreToken()
-    queryClient.clear()
-    clearPreferenceMirrors()
-    // `signOut` reports a refusal (429, 5xx) in `error` and does not throw. Leaving anyway would
-    // land on `/` still signed in, and the login page would send the user straight back.
+    // Ask the issuer BEFORE clearing anything. `signOut` reports a refusal (429, 5xx) in `error`
+    // and does not throw; after one the user is still signed in and the page must still have its
+    // user, its token and its data. Leaving anyway would land on `/` signed in.
     let failure: unknown
     try {
       failure = (await authClient.signOut())?.error
@@ -180,6 +176,9 @@ export function useAuth() {
       void queryClient.invalidateQueries()
       return false
     }
+    clearCoreToken()
+    queryClient.clear()
+    clearPreferenceMirrors()
     window.location.assign('/')
     return true
   }

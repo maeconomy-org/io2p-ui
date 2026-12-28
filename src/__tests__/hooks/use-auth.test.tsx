@@ -134,6 +134,33 @@ describe('useAuth', () => {
     expect(mockAssign).not.toHaveBeenCalled()
   })
 
+  it('keeps the token and the cached data when the sign-out is refused', async () => {
+    sessionState = { data: { user: { id: 'issuer-1' } }, isPending: false }
+    queryClient.setQueryData(['kept'], 'still here')
+    mockSignOut.mockResolvedValueOnce({ error: { status: 503 } })
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    await result.current.logout()
+
+    expect(mockClearCoreToken).not.toHaveBeenCalled()
+    expect(queryClient.getQueryData(['kept'])).toBe('still here')
+  })
+
+  it('clears the token and the cache only after the sign-out went through', async () => {
+    sessionState = { data: { user: { id: 'issuer-1' } }, isPending: false }
+    queryClient.setQueryData(['kept'], 'gone soon')
+    mockSignOut.mockResolvedValueOnce({ data: {}, error: null })
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    await result.current.logout()
+
+    expect(mockClearCoreToken).toHaveBeenCalled()
+    expect(queryClient.getQueryData(['kept'])).toBeUndefined()
+    expect(mockSignOut.mock.invocationCallOrder[0]).toBeLessThan(
+      mockClearCoreToken.mock.invocationCallOrder[0]
+    )
+  })
+
   it('reports a sign-out that went through', async () => {
     sessionState = { data: { user: { id: 'issuer-1' } }, isPending: false }
     mockSignOut.mockResolvedValueOnce({ data: { success: true }, error: null })
