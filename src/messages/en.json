@@ -489,6 +489,7 @@
       "unitUnverifiedPlainShort": "No unit: counted in the total without a unit.",
       "countedTwiceShort": "“{quantity}” may be counted twice: a rollup rule already multiplies by it.",
       "errorOnSave": "No number will be stored: the value will show this error.",
+      "inputNotNumberBadge": "An input of a formula in this property is not a number.",
       "inputNotNumber": "“{quantity}” is not a number now. This formula cannot be calculated.",
       "inputNotNumberWhy": "This formula reads “{quantity}”, and its value is now text. If you save, the value of this formula shows an error. Change “{quantity}” back to a number, or bind another value.",
       "warning": {

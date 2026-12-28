@@ -491,6 +491,7 @@
       "unitUnverifiedPlainShort": "Geen eenheid: meegeteld in het totaal zonder eenheid.",
       "countedTwiceShort": "‘{quantity}’ wordt mogelijk twee keer geteld: een rollup-regel vermenigvuldigt er al mee.",
       "errorOnSave": "Er wordt geen getal opgeslagen: de waarde toont deze fout.",
+      "inputNotNumberBadge": "Een invoer van een formule in deze eigenschap is geen getal.",
       "inputNotNumber": "‘{quantity}’ is nu geen getal. Deze formule kan niet worden berekend.",
       "inputNotNumberWhy": "Deze formule leest ‘{quantity}’, en de waarde daarvan is nu tekst. Slaat u op, dan toont de waarde van deze formule een fout. Maak van ‘{quantity}’ weer een getal, of koppel een andere waarde.",
       "warning": {

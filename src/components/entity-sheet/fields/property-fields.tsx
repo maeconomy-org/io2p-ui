@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import {
+  AlertTriangle,
   ChevronRight,
   FunctionSquare,
   Paperclip,
@@ -45,8 +46,10 @@ import {
 import {
   FormulaSelect,
   FormulaBindings,
+  unreadableInputNotes,
   type FormulaSibling,
 } from './formula-value-editor'
+import { FormulaNotes } from './formula-warnings'
 import { AttachmentModal, FileList, FilesControl } from '../files'
 import { DeletedRow } from './deleted-row'
 import { fileBagActions } from './use-file-bag'
@@ -158,15 +161,15 @@ function newValue(): DraftValue {
 }
 
 /**
- * Draft values a formula can bind to: key = existing id ?? client ref.
- *
- * Numeric values qualify, and so do EMPTY ones — a template preset applies with its values blank but
- * its formula already bound, and a binding whose target is absent from this list renders as unbound.
- * That made a correctly-applied template look like it had lost its mapping. Values holding actual
- * text stay excluded: a formula computes over numbers, and offering one would only produce NaN.
+ * Text no number can be read from. A leading decimal comma (`,5`), a leading comma after a sign
+ * and the typographic minus are numbers a person types, so they are not text here: calling one text
+ * would warn about a value the node may read fine.
  */
 const readsAsText = (data: string | undefined) => {
-  const text = (data ?? '').trim()
+  const text = (data ?? '')
+    .trim()
+    .replace(/^[\u2212\u2013]/, '-')
+    .replace(/^([+-]?),/, '$1.')
   return text !== '' && !Number.isFinite(Number.parseFloat(text))
 }
 
@@ -193,6 +196,14 @@ export function collectUnreadable(
   return out
 }
 
+/**
+ * Draft values a formula can bind to: key = existing id ?? client ref.
+ *
+ * Numeric values qualify, and so do EMPTY ones — a template preset applies with its values blank but
+ * its formula already bound, and a binding whose target is absent from this list renders as unbound.
+ * That made a correctly-applied template look like it had lost its mapping. Values holding actual
+ * text stay excluded: a formula computes over numbers, and offering one would only produce NaN.
+ */
 export function collectSiblings(
   properties: EntityDraft['properties'],
   selfKey: string | undefined,
@@ -538,6 +549,23 @@ function PropertyRow({
   const propFiles = row?.files ?? []
   const rowValues = row?.values ?? []
   const fileTotal = allowFiles && row ? fileCount(row) : 0
+  // A saved formula is not opened for editing, so its inputs are checked here, from its trace.
+  const unreadable = collectUnreadable(
+    siblingSource ?? ownProperties,
+    undefined,
+    locale
+  )
+  const staleInputsOf = (value: DraftValue | undefined) =>
+    value?.id && value.calc === undefined
+      ? (derivedValues.get(value.id)?.args ?? []).map((arg) =>
+          arg.source.kind === 'property'
+            ? unreadable.get(arg.source.valueId)
+            : undefined
+        )
+      : []
+  const rowHasStaleInput = rowValues.some((v) =>
+    staleInputsOf(v).some((label) => !!label)
+  )
   // A property worth confirming before delete: it has a name, files, or any non-empty value.
   const hasContent =
     !!propKey ||
@@ -635,6 +663,14 @@ function PropertyRow({
               </span>
             )}
           </span>
+          {rowHasStaleInput && (
+            <AlertTriangle
+              role="img"
+              aria-label={t('objects.formulaEditor.inputNotNumberBadge')}
+              data-testid={`property-input-warning-${index}`}
+              className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-500"
+            />
+          )}
           {fileTotal > 0 && (
             <Badge
               variant="secondary"
@@ -913,6 +949,9 @@ function PropertyRow({
                         </div>
                       )}
                     </div>
+                    <FormulaNotes
+                      notes={unreadableInputNotes(staleInputsOf(value), t)}
+                    />
                     {allowFiles &&
                       valueFiles.length > 0 &&
                       openFiles.has(field.id) && (
