@@ -173,7 +173,7 @@ const objectShown = () => ({
               },
             ],
           },
-          files: [{ id: 'file-2', kind: 'upload' }],
+          files: [{ id: 'file-2', kind: 'upload', fileName: 'a.pdf' }],
         },
       ],
     },
@@ -263,6 +263,18 @@ describe('shownDifferences: an honest answer never alarms', () => {
     const process = processShown()
     process.inputs = process.inputs.slice(0, 1)
     expect(differences(process, processView())).toEqual([])
+  })
+
+  it('accepts a hidden deleted item before the shown ones, also with the same id', () => {
+    const file = { id: 'file-2', kind: 'upload' }
+    const shown = { ...objectShown(), files: [file] }
+    for (const id of ['file-9', 'file-2']) {
+      const view = {
+        ...objectView(),
+        files: [{ ...file, id, ...REMOVED }, file],
+      }
+      expect(differences(shown, view)).toEqual([])
+    }
   })
 
   it('accepts a cover that the read dropped because its file is not ready', () => {
@@ -400,6 +412,23 @@ describe('shownDifferences: data the proof does not hold', () => {
       'files',
       (s) => void (s.files[0].contentSha256 = 'c'),
     ],
+    [
+      'a hidden file name',
+      'files',
+      (s) => void Object.assign(s.files[0], { fileName: undefined }),
+    ],
+    [
+      'a hidden file hash',
+      'files',
+      (s) => void Object.assign(s.files[0], { contentSha256: undefined }),
+    ],
+    ['files in another order', 'files', (s) => void s.files.reverse()],
+    [
+      'properties in another order',
+      'properties',
+      (s) => void s.properties.reverse(),
+    ],
+    ['parents in another order', 'parents', (s) => void s.parents.reverse()],
     ['another file label', 'files', (s) => void (s.files[1].label = 'x')],
     [
       'another link',

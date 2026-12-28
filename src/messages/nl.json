@@ -2041,8 +2041,9 @@
       "totals": "Totalen en aantallen",
       "numbers": "Het getal en de eenheid die de node uit een ingevoerde waarde leest",
       "results": "De eenheid van een berekende waarde, en waarschuwingen over een formule",
-      "names": "Namen van mensen en namen van gekoppelde objecten",
-      "files": "Voorbeelden en de inhoud van bestanden, en de naam van een bestand dat is toegevoegd voordat het logboek namen bewaarde",
+      "names": "Namen van mensen, gekoppelde objecten, formules en constanten",
+      "files": "Voorbeelden en de inhoud van bestanden, en de naam, het type en de grootte van een bestand dat is toegevoegd voordat het logboek die bewaarde",
+      "hidden": "Een omslagafbeelding of een verwijderd onderdeel dat deze pagina niet toont",
       "access": "Wie deze gegevens kan zien of bewerken",
       "relations": "Lijsten van andere objecten en processen die deze gegevens gebruiken"
     },

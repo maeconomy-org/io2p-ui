@@ -324,7 +324,14 @@ describe('IntegrityBadge after a check', () => {
       screen.getByRole('button', { name: 'What Verify does not check' })
     )
     expect(screen.getByText('Totals and counts')).toBeInTheDocument()
-    expect(screen.getByText(/The unit of a calculated value/)).toBeVisible()
+    for (const text of [
+      /The unit of a calculated value/,
+      /Names of people, linked objects, formulas and constants/,
+      /A cover image or a deleted item that this page does not show/,
+      /name, type and size of a file that was added before/,
+    ]) {
+      expect(screen.getByText(text)).toBeVisible()
+    }
     expect(screen.queryByText('Your unsaved changes')).not.toBeInTheDocument()
   })
 

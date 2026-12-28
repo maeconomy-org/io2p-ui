@@ -51,30 +51,31 @@ const present = (value: unknown): unknown =>
 const sameFields = (shown: Raw, proven: Raw, keys: readonly string[]) =>
   keys.every((key) => present(shown[key]) === present(proven[key]))
 
-/** For a field that only one side can hold in an honest answer. */
-const agreeWhenBoth = (shown: unknown, proven: unknown) =>
-  present(shown) === undefined ||
-  present(proven) === undefined ||
-  shown === proven
-
-/** An item the proof holds but the page does not is fine only when it is soft-deleted. */
+/** In the same order; an item the page does not show is fine only when it is soft-deleted. */
 function sameItems(shown: unknown, proven: unknown, same: Same): boolean {
   const rest = list(proven)
   for (const item of list(shown)) {
-    const at = rest.findIndex((other) => other.id === item.id)
-    if (at < 0 || !same(item, rest[at])) return false
-    rest.splice(at, 1)
+    const at = rest.findIndex(
+      (other) => other.deleted !== true || isSame(item, other)
+    )
+    if (at < 0 || !isSame(item, rest[at])) return false
+    rest.splice(0, at + 1)
   }
   return rest.every((item) => item.deleted === true)
+
+  function isSame(item: Raw, other: Raw) {
+    return item.id === other.id && same(item, other)
+  }
 }
 
 const sameFile: Same = (shown, proven) =>
   sameFields(shown, proven, ['kind', 'label', ...SOFT_DELETE]) &&
   sameFields(raw(shown.reference), raw(proven.reference), ['url']) &&
-  // The read fills these from the files store: absent there while an upload is not ready, absent
-  // in the proof when the file was attached before the log recorded them.
-  ['fileName', 'contentType', 'size', 'contentSha256'].every((key) =>
-    agreeWhenBoth(shown[key], proven[key])
+  // Absent in the proof when the file was attached before the log recorded them; the read then
+  // takes them from the files store.
+  ['fileName', 'contentType', 'size', 'contentSha256'].every(
+    (key) =>
+      present(proven[key]) === undefined || sameFields(shown, proven, [key])
   )
 
 const sameArg: Same = (shown, proven) =>
@@ -126,10 +127,7 @@ const sameFlow: Same = (shown, proven) =>
 function sameParents(shown: unknown, proven: unknown): boolean {
   const ids = list(shown).map((parent) => parent.id)
   const others: unknown[] = Array.isArray(proven) ? proven : []
-  return (
-    ids.every((id) => others.includes(id)) &&
-    others.every((id) => ids.includes(id))
-  )
+  return ids.length === others.length && ids.every((id, i) => id === others[i])
 }
 
 const AREAS: Record<ShownArea, Same> = {

@@ -2041,8 +2041,9 @@
       "totals": "Totals and counts",
       "numbers": "The number and unit that the node reads from a typed value",
       "results": "The unit of a calculated value, and warnings about a formula",
-      "names": "Names of people, and names of linked objects",
-      "files": "Previews and the content of files, and the name of a file that was added before the log kept names",
+      "names": "Names of people, linked objects, formulas and constants",
+      "files": "Previews and the content of files, and the name, type and size of a file that was added before the log kept them",
+      "hidden": "A cover image or a deleted item that this page does not show",
       "access": "Who can see or edit this data",
       "relations": "Lists of other objects and processes that use this data"
     },

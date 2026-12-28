@@ -17,6 +17,7 @@ const NOT_CHECKED = [
   'results',
   'names',
   'files',
+  'hidden',
   'access',
   'relations',
 ] as const
