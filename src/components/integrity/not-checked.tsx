@@ -14,6 +14,7 @@ import {
 const NOT_CHECKED = [
   'totals',
   'numbers',
+  'results',
   'names',
   'files',
   'access',

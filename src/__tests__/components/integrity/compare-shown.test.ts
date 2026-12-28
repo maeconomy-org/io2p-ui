@@ -47,7 +47,7 @@ const objectView = () => ({
       values: [
         {
           id: 'val-3',
-          data: '2000 kg',
+          data: '2000',
           source: 'derived',
           provenance: {
             expression: 'a * C',
@@ -148,7 +148,7 @@ const objectShown = () => ({
       values: [
         {
           id: 'val-3',
-          data: '2000 kg',
+          data: '2000',
           source: 'derived',
           num: 2000,
           unit: 'kg',
@@ -275,6 +275,21 @@ describe('shownDifferences: an honest answer never alarms', () => {
     expect(differences(objectShown(), view)).toEqual([])
   })
 
+  it.each([
+    ['a result shown in its declared unit', '2 t', 2000, 'declared'],
+    ['a result with a unit from its inputs', '0.1', 0.1, 'inherited'],
+    ['a very large result', '1e+21', 1e21, undefined],
+    ['a formula that failed', '', undefined, undefined],
+  ])('accepts %s', (_label, data, num, unitSource) => {
+    const shown = objectShown()
+    const [value] = shown.properties[1].values
+    Object.assign(value, { data, num })
+    Object.assign((value as { provenance: object }).provenance, { unitSource })
+    const view = objectView()
+    view.properties[1].values[0].data = data
+    expect(differences(shown, view)).toEqual([])
+  })
+
   it('accepts the same file attached twice', () => {
     const twice = { id: 'file-2', kind: 'upload' }
     const shown = { ...objectShown(), files: [twice, twice] }
@@ -357,6 +372,11 @@ describe('shownDifferences: data the proof does not hold', () => {
       'another formula',
       'properties',
       (s) => void (formula(s).expression = 'a + C'),
+    ],
+    [
+      'another number for a formula result',
+      'properties',
+      (s) => void Object.assign(value(s, 1), { num: 5 }),
     ],
     [
       'another formula input',

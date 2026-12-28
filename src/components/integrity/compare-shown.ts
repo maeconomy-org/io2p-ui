@@ -97,8 +97,19 @@ const sameFormula: Same = (shown, proven) => {
   )
 }
 
+/**
+ * The page draws a formula result from `num`, which no proof holds. Without a declared unit the
+ * node writes the same number as `data`, which the proof does hold.
+ */
+const sameResult = (shown: Raw) =>
+  shown.source !== 'derived' ||
+  shown.num === undefined ||
+  raw(shown.provenance).unitSource === 'declared' ||
+  String(shown.num) === shown.data
+
 const sameValue: Same = (shown, proven) =>
   sameFields(shown, proven, ['data', 'source', ...SOFT_DELETE]) &&
+  sameResult(shown) &&
   sameFormula(raw(shown.provenance), raw(proven.provenance)) &&
   sameItems(shown.files, proven.files, sameFile)
 
