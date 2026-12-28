@@ -626,6 +626,8 @@
     "permissionDenied": "Permission denied. You don't have the required permissions to perform this action.",
     "needsWriteAccess": "Needs write access",
     "viewOnlyNotChoosable": "Objects you can only view are shown, but cannot be chosen.",
+    "accessUnknown": "Access not known yet",
+    "accessUnknownNotChoosable": "Objects with an unknown access level cannot be chosen yet.",
     "qrCodeTitle": "QR Code for {name}",
     "qrCodeDescription": "Scan this code to access the object details",
     "qrCodeDownloadPng": "Download PNG",

@@ -8,6 +8,7 @@ import {
   canReshare,
   canViewGrants,
   canRestore,
+  linkRefusalNotes,
   linkUnderRefusal,
   permissionOf,
   permissionWhenKnown,
@@ -145,14 +146,48 @@ describe('linkUnderRefusal', () => {
     expect(linkUnderRefusal({ createdBy: 'me' }, 'me')).toBeNull()
   })
 
-  it('refuses nothing when the node sent no verdict', () => {
-    expect(linkUnderRefusal({ createdBy: 'them' }, 'me')).toBeNull()
+  it('says the level is unknown, not read-only, for a foreign row without a verdict', () => {
+    expect(linkUnderRefusal({ createdBy: 'them' }, 'me')).toBe(
+      'objects.accessUnknown'
+    )
+    expect(linkUnderRefusal({}, 'me')).toBe('objects.accessUnknown')
+  })
+
+  it('says unknown for an owned row while the viewer is still loading', () => {
+    expect(linkUnderRefusal({ createdBy: 'me' }, undefined)).toBe(
+      'objects.accessUnknown'
+    )
   })
 
   it('prefers the node verdict over the owner fallback', () => {
     expect(
       linkUnderRefusal({ permission: 'read', createdBy: 'me' }, 'me')
     ).toBe('objects.needsWriteAccess')
+  })
+})
+
+describe('linkRefusalNotes', () => {
+  it('gives no note when nothing is refused', () => {
+    expect(linkRefusalNotes([null, null])).toEqual([])
+  })
+
+  it('names view-only rows and unknown rows apart', () => {
+    expect(linkRefusalNotes(['objects.needsWriteAccess'])).toEqual([
+      'objects.viewOnlyNotChoosable',
+    ])
+    expect(linkRefusalNotes(['objects.accessUnknown'])).toEqual([
+      'objects.accessUnknownNotChoosable',
+    ])
+    expect(
+      linkRefusalNotes([
+        'objects.accessUnknown',
+        null,
+        'objects.needsWriteAccess',
+      ])
+    ).toEqual([
+      'objects.viewOnlyNotChoosable',
+      'objects.accessUnknownNotChoosable',
+    ])
   })
 })
 

@@ -101,19 +101,36 @@ export function canLinkUnder(permission?: Permission): boolean {
   return meets(permission, 'write')
 }
 
+export type LinkRefusal = 'objects.needsWriteAccess' | 'objects.accessUnknown'
+
 /**
  * Why a picker row cannot be chosen as a parent, as a message key — or null when it can.
  *
- * Every parent picker shows this one reason, so they read the same. The owner fallback in
- * `permissionOf` keeps the viewer's own rows choosable before the node's field arrives.
+ * Every parent picker shows this one reason, so they read the same. A row with no level that the
+ * viewer does not own is UNKNOWN (the node left `permission` off), not read-only: it is not offered
+ * until the level is known.
  */
 export function linkUnderRefusal(
   entity: { permission?: Permission; createdBy?: string },
   viewerId?: string
-): 'objects.needsWriteAccess' | null {
-  return canLinkUnder(permissionOf(entity, viewerId))
-    ? null
-    : 'objects.needsWriteAccess'
+): LinkRefusal | null {
+  const level = permissionOf(entity, viewerId)
+  if (!level) return 'objects.accessUnknown'
+  return canLinkUnder(level) ? null : 'objects.needsWriteAccess'
+}
+
+/** The note under a picker for the refusals in its rows: one line per kind of refusal. */
+export function linkRefusalNotes(
+  refusals: Array<LinkRefusal | null>
+): Array<'objects.viewOnlyNotChoosable' | 'objects.accessUnknownNotChoosable'> {
+  const notes: Array<
+    'objects.viewOnlyNotChoosable' | 'objects.accessUnknownNotChoosable'
+  > = []
+  if (refusals.includes('objects.needsWriteAccess'))
+    notes.push('objects.viewOnlyNotChoosable')
+  if (refusals.includes('objects.accessUnknown'))
+    notes.push('objects.accessUnknownNotChoosable')
+  return notes
 }
 
 /**

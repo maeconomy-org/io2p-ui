@@ -595,6 +595,8 @@
     "permissionDenied": "Toegang geweigerd. U heeft niet de vereiste rechten om deze actie uit te voeren.",
     "needsWriteAccess": "Vereist schrijftoegang",
     "viewOnlyNotChoosable": "Objecten die u alleen kunt bekijken, kunt u niet kiezen.",
+    "accessUnknown": "Toegang nog niet bekend",
+    "accessUnknownNotChoosable": "Objecten met een onbekend toegangsniveau kunt u nog niet kiezen.",
     "qrCodeTitle": "QR-code voor {name}",
     "qrCodeDescription": "Scan deze code om de objectdetails te openen",
     "qrCodeDownloadPng": "Download PNG",

@@ -11,6 +11,7 @@ vi.mock('next-intl', () => ({
 const rows = [
   { id: 'read-1', name: 'Read Box', permission: 'read' },
   { id: 'write-1', name: 'Write Box', permission: 'write' },
+  { id: 'unknown-1', name: 'Unknown Box', createdBy: 'them' },
 ]
 
 vi.mock('@/hooks/api/entities', () => ({
@@ -56,6 +57,20 @@ describe('ObjectPicker with requireLinkable', () => {
     fireEvent.click(screen.getByTestId('object-option-read-1'))
 
     expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('does not offer a row with no level, and does not call it read-only', () => {
+    const onSelect = open(vi.fn(), true)
+
+    const row = screen.getByTestId('object-option-unknown-1')
+    expect(row).toHaveAttribute('aria-disabled', 'true')
+    expect(row).toHaveTextContent('objects.accessUnknown')
+    expect(row).not.toHaveTextContent('objects.needsWriteAccess')
+    fireEvent.click(row)
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(screen.getByTestId('object-picker-view-only')).toHaveTextContent(
+      'objects.accessUnknownNotChoosable'
+    )
   })
 
   it('picks a row the viewer may write', () => {
