@@ -102,6 +102,10 @@ describe.each([
     await act(async () => answers[0](answer(4, 'My edit')))
     await waitFor(() => expect(answers.length).toBeGreaterThan(1))
     expect(sheet.current.isWriting).toBe(true)
+    // The version of this very save arrives here, before the save has ended.
+    await act(async () => answers[1](answer(4, 'My edit')))
+    await waitFor(() => expect(answers.length).toBeGreaterThan(2))
+    expect(sheet.current.hasNewerVersion).toBe(false)
     resource.get.mockResolvedValue(answer(4, 'My edit'))
     await act(async () => {
       answers.forEach((give) => give(answer(4, 'My edit')))

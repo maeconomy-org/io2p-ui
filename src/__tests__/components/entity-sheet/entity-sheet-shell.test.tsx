@@ -186,6 +186,17 @@ describe('EntitySheetShell', () => {
     expect(onSubmit).toHaveBeenCalled()
   })
 
+  it('says politely that a newer version waits, unless a save error says it', () => {
+    const { rerender } = renderShell()
+    const line = screen.getByTestId('newer-version')
+    expect(line).toHaveAttribute('role', 'status')
+    expect(line).toBeEmptyDOMElement()
+    rerender(shell({ hasNewerVersion: true }))
+    expect(line).toHaveTextContent('newerVersion')
+    rerender(shell({ hasNewerVersion: true, saveError: 'refused' }))
+    expect(line).toBeEmptyDOMElement()
+  })
+
   describe('while the save is written', () => {
     const fields: SheetTab[] = [
       { ...TABS[0], content: <input aria-label="Load" /> },

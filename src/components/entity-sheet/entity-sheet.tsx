@@ -96,6 +96,7 @@ export function EntitySheet({
     form,
     loaded: entity,
     page,
+    hasNewerVersion,
     submit,
     isSubmitting,
     isWriting,
@@ -392,6 +393,7 @@ export function EntitySheet({
       dirtyCount={countDirtyLeaves(dirtyFields)}
       saveError={errors.root?.save?.message}
       isWriting={isWriting}
+      hasNewerVersion={hasNewerVersion}
       onFiles={dropFiles}
       onSubmit={submit}
       onSaveDraft={isCreate ? saveAsDraft : undefined}

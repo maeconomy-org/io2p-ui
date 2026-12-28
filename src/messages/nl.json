@@ -516,6 +516,7 @@
       "tabDetails": "Details",
       "tabParents": "Bovenliggend",
       "unsavedChanges": "{count} niet-opgeslagen wijziging{count, plural, one {} other {en}}",
+      "newerVersion": "Er is een nieuwere versie. U kunt deze wijzigingen daar niet op opslaan. Kopieer ze, kies Annuleren en maak ze opnieuw.",
       "discardConfirm": "Niet-opgeslagen wijzigingen weggooien?",
       "noProperties": "Geen eigenschappen",
       "tabRelations": "Relaties"

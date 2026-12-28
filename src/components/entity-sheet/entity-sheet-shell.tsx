@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { AlertCircle } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { UnsavedChangesDialog } from '@/components/drafts/unsaved-changes-dialog'
 import {
@@ -85,6 +86,8 @@ export interface EntitySheetShellProps {
    * cannot carry what arrives now, and the reload after it would remove it.
    */
   isWriting: boolean
+  /** The unsaved changes were made on an older version, so the node will refuse them. */
+  hasNewerVersion?: boolean
   /** Omit for an entity that cannot hold files — the dropzone is then not mounted at all. */
   onFiles?: (files: File[]) => void
   onSubmit: FormEventHandler<HTMLFormElement>
@@ -138,7 +141,10 @@ export function EntitySheetShell({
   footer,
   saveError,
   isWriting,
+  hasNewerVersion = false,
 }: EntitySheetShellProps) {
+  const t = useTranslations('objects.detailsSheet')
+  const showNewer = hasNewerVersion && !saveError
   // Read here, not in the property row: a plain `5` under Quantity counts as pcs only once the
   // node's count keys arrive, and a row that starts the read previews it unitless first.
   useUnits({ enabled: open })
@@ -278,6 +284,14 @@ export function EntitySheetShell({
                 )}
 
                 {isDirty && <UnsavedBar count={dirtyCount} />}
+
+                <p
+                  role="status"
+                  className={cn(showNewer && 'border-t px-6 py-2 text-sm')}
+                  data-testid="newer-version"
+                >
+                  {showNewer && t('newerVersion')}
+                </p>
 
                 {/* The hooks keep their toast: role="alert" announces only when this mounts, so
                     a second identical failure is announced by the toast's live region alone. */}

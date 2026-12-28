@@ -96,6 +96,7 @@ export function useEntityForm(
     form,
     loaded: entity,
     page,
+    hasNewerVersion,
     markSaved,
   } = useLoadedForm({
     latest: latest ?? null,
@@ -226,6 +227,8 @@ export function useEntityForm(
     /** The entity the form was loaded from: draw this one, not the newest answer. */
     loaded: entity,
     page,
+    // While a save runs, the newer version is the one it just made.
+    hasNewerVersion: hasNewerVersion && !isWriting,
     submit,
     isEditing: !!entity,
     // RHF holds this true for the WHOLE async handler, so it covers the post-save upload phase too —

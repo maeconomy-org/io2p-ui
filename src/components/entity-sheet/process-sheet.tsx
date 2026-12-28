@@ -67,6 +67,7 @@ export function ProcessSheet({
     form,
     loaded: process,
     page,
+    hasNewerVersion,
     submit,
     isSubmitting,
     isWriting,
@@ -308,6 +309,7 @@ export function ProcessSheet({
       dirtyCount={countDirtyLeaves(dirtyFields)}
       saveError={errors.root?.save?.message}
       isWriting={isWriting}
+      hasNewerVersion={hasNewerVersion}
       onFiles={dropFiles}
       onSubmit={submit}
       tabs={tabs}

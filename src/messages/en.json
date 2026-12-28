@@ -514,6 +514,7 @@
       "tabDetails": "Details",
       "tabParents": "Parents",
       "unsavedChanges": "{count} unsaved change{count, plural, one {} other {s}}",
+      "newerVersion": "There is a newer version. You cannot save these changes on it. Copy them, choose Cancel, and make them again.",
       "discardConfirm": "Discard unsaved changes?",
       "noProperties": "No properties",
       "tabRelations": "Relations"

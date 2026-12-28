@@ -62,6 +62,7 @@ export function useProcessForm(
     form,
     loaded: process,
     page,
+    hasNewerVersion,
     markSaved,
   } = useLoadedForm({
     latest: latest ?? null,
@@ -198,6 +199,8 @@ export function useProcessForm(
     /** The process the form was loaded from: draw this one, not the newest answer. */
     loaded: process,
     page,
+    // While a save runs, the newer version is the one it just made.
+    hasNewerVersion: hasNewerVersion && !isWriting,
     submit,
     isEditing: !!process,
     isSubmitting: form.formState.isSubmitting,

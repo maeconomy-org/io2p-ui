@@ -84,6 +84,10 @@ export function useLoadedForm<T extends ShownEntity>({
     form,
     loaded: current ? latest : snapshot.entity,
     page: pageState(isDirty, saved !== null),
+    /** Unsaved changes hold back a version that is newer than the one they were made on. */
+    hasNewerVersion:
+      held &&
+      latest.currentVersion > (snapshot.entity?.currentVersion ?? Infinity),
     /**
      * Call after a successful save: the form is the saved draft until the next read. A form that
      * changed while the save ran stays an unsaved change, because the write did not hold that.

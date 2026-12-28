@@ -150,6 +150,9 @@ describe.each([
       'My edit'
     )
     expect(screen.getByRole('heading', { name: 'Wall' })).toBeInTheDocument()
+    expect(screen.getByTestId('newer-version')).toHaveTextContent(
+      'There is a newer version.'
+    )
 
     fireEvent.click(screen.getByTestId('integrity-badge'))
     fireEvent.click(screen.getByTestId('integrity-verify'))
@@ -163,6 +166,7 @@ describe.each([
     resource.proof.mockResolvedValue(proof(kind, '2 t'))
     open(sheet())
     await rename('My edit')
+    expect(screen.getByTestId('newer-version')).toBeEmptyDOMElement()
     fireEvent.click(screen.getByTestId('integrity-badge'))
     fireEvent.click(screen.getByTestId('integrity-verify'))
     expect(await result()).toHaveTextContent(
