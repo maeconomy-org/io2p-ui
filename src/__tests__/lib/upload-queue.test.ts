@@ -59,6 +59,25 @@ describe('UploadQueue', () => {
     expect(seen).toContain(50)
   })
 
+  it('notifies once for each new percent, not for each progress event', async () => {
+    const { client, upload } = makeClient()
+    upload.mockImplementation(async (_f, _t, options) => {
+      for (let loaded = 0; loaded <= 1000; loaded += 1) {
+        options.onProgress({ loaded, total: 1000 })
+      }
+      return { file: { id: 'f1' } }
+    })
+    const queue = new UploadQueue(client)
+    let notifications = 0
+    queue.subscribe(() => (notifications += 1))
+
+    queue.enqueue(task())
+    await settle()
+
+    // 101 percent values, plus a few status changes (pending, uploading, completed).
+    expect(notifications).toBeLessThan(110)
+  })
+
   it('never runs more than the concurrency cap at once', async () => {
     const { client, upload } = makeClient()
     let running = 0

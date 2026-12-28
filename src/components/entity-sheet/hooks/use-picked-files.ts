@@ -2,7 +2,7 @@
 
 import { useRef } from 'react'
 
-import { useOptionalUploadQueue } from '@/contexts/upload-queue-context'
+import { useOptionalUploadEnqueue } from '@/contexts/upload-queue-context'
 import {
   hasPendingUploads,
   type EntityDraft,
@@ -15,7 +15,7 @@ import {
  */
 export function usePickedFiles() {
   // Optional so the form hooks still render outside the provider (tests, isolated usage).
-  const queue = useOptionalUploadQueue()
+  const enqueue = useOptionalUploadEnqueue()
   const sent = useRef(new Set<string>())
 
   return {
@@ -23,8 +23,8 @@ export function usePickedFiles() {
     /** Returns whether there was anything to send. */
     send: (tasks: PendingUploadTask[]): boolean => {
       const unsent = tasks.filter((task) => !sent.current.has(task.id))
-      if (!queue || unsent.length === 0) return false
-      queue.enqueue(unsent)
+      if (!enqueue || unsent.length === 0) return false
+      enqueue(unsent)
       unsent.forEach((task) => sent.current.add(task.id))
       return true
     },

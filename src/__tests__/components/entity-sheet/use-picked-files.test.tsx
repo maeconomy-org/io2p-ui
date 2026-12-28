@@ -14,7 +14,7 @@ const enqueue = vi.fn()
 
 vi.mock('@/lib/io2p', () => ({ useIomClient: () => node }))
 vi.mock('@/contexts/upload-queue-context', () => ({
-  useOptionalUploadQueue: () => ({ enqueue }),
+  useOptionalUploadEnqueue: () => enqueue,
 }))
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))

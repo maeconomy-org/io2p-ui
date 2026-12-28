@@ -31,7 +31,7 @@ vi.mock('@/lib/io2p', () => ({
 
 const enqueue = vi.fn()
 vi.mock('@/contexts/upload-queue-context', () => ({
-  useOptionalUploadQueue: () => ({ enqueue }),
+  useOptionalUploadEnqueue: () => enqueue,
 }))
 
 // A committed object (create/get response) with the property + value ids uploads resolve against.

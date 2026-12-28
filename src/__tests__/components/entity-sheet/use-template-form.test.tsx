@@ -26,7 +26,7 @@ vi.mock('@/lib/io2p', () => ({
 
 const enqueue = vi.fn()
 vi.mock('@/contexts/upload-queue-context', () => ({
-  useOptionalUploadQueue: () => ({ enqueue }),
+  useOptionalUploadEnqueue: () => enqueue,
 }))
 
 vi.mock('next-intl', () => ({

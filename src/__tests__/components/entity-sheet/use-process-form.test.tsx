@@ -13,7 +13,7 @@ vi.mock('@/lib/io2p', () => ({
   useIomClient: () => ({ processes: { get: vi.fn() }, files: {} }),
 }))
 vi.mock('@/contexts/upload-queue-context', () => ({
-  useOptionalUploadQueue: () => ({ enqueue: vi.fn() }),
+  useOptionalUploadEnqueue: () => vi.fn(),
 }))
 vi.mock('@/hooks/api/entities', () => ({
   useProcesses: () => ({

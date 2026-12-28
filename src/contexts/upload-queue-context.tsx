@@ -47,6 +47,12 @@ export interface UploadQueueValue {
 
 const UploadQueueContext = createContext<UploadQueueValue | null>(null)
 
+// Separate from the value above: that one changes on every progress step, and a form that only
+// hands files over must not render again for it.
+const UploadQueueEnqueueContext = createContext<
+  UploadQueueValue['enqueue'] | null
+>(null)
+
 /**
  * Where the settle handler lives. The queue is a module singleton that outlives
  * every render, so it cannot hold a callback closing over React state — but it
@@ -175,24 +181,31 @@ export function UploadQueueProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('beforeunload', handler)
   }, [bytesInFlight])
 
+  const enqueue = useMemo<UploadQueueValue['enqueue']>(
+    () => (items) => items.forEach((item) => queue.enqueue(item)),
+    [queue]
+  )
+
   const value = useMemo<UploadQueueValue>(
     () => ({
       tasks,
       summary,
       isIdle,
-      enqueue: (items) => items.forEach((item) => queue.enqueue(item)),
+      enqueue,
       cancel: (id) => queue.cancel(id),
       retry: (id) => queue.retry(id),
       remove: (id) => queue.remove(id),
       clearCompleted: () => queue.clearCompleted(),
     }),
-    [tasks, summary, isIdle, queue]
+    [tasks, summary, isIdle, enqueue, queue]
   )
 
   return (
-    <UploadQueueContext.Provider value={value}>
-      {children}
-    </UploadQueueContext.Provider>
+    <UploadQueueEnqueueContext.Provider value={enqueue}>
+      <UploadQueueContext.Provider value={value}>
+        {children}
+      </UploadQueueContext.Provider>
+    </UploadQueueEnqueueContext.Provider>
   )
 }
 
@@ -207,6 +220,11 @@ export function useUploadQueue(): UploadQueueValue {
 /** For components that may render outside the provider (tests, isolated stories). */
 export function useOptionalUploadQueue(): UploadQueueValue | null {
   return useContext(UploadQueueContext)
+}
+
+/** Only `enqueue`, with a stable identity; null outside the provider. */
+export function useOptionalUploadEnqueue(): UploadQueueValue['enqueue'] | null {
+  return useContext(UploadQueueEnqueueContext)
 }
 
 /** Exported for tests — resets the module singleton between cases. */

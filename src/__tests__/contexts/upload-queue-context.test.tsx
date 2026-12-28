@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, render, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
 import {
   UploadQueueProvider,
   resetUploadQueueSingleton,
+  useOptionalUploadEnqueue,
   useUploadQueue,
 } from '@/contexts/upload-queue-context'
 
@@ -75,6 +76,41 @@ describe('UploadQueueProvider', () => {
 
     expect(result.current.isIdle).toBe(false)
     expect(leavePage()).toBe(true)
+  })
+
+  it('does not render a component that only reads enqueue when progress moves', async () => {
+    let onProgress: (p: { loaded: number; total: number }) => void = () => {}
+    upload.mockImplementation((_f, _t, options) => {
+      onProgress = options.onProgress
+      return new Promise(() => {})
+    })
+    let renders = 0
+    let enqueue: ReturnType<typeof useOptionalUploadEnqueue> = null
+    function Probe() {
+      enqueue = useOptionalUploadEnqueue()
+      renders += 1
+      return null
+    }
+    render(<Probe />, { wrapper })
+
+    act(() =>
+      enqueue?.([
+        {
+          id: 't1',
+          fileName: 'a.pdf',
+          size: 1,
+          file: new File(['x'], 'a.pdf'),
+          target: { entityId: 'o1' },
+        },
+      ])
+    )
+    await waitFor(() => expect(upload).toHaveBeenCalled())
+    const before = renders
+
+    act(() => onProgress({ loaded: 25, total: 100 }))
+    act(() => onProgress({ loaded: 50, total: 100 }))
+
+    expect(renders).toBe(before)
   })
 
   it('is idle once the checked file is ready', async () => {
