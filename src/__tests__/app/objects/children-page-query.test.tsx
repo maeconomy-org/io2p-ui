@@ -36,6 +36,7 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({ uuid: 'parent-1' }),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => '/objects/parent-1',
+  useSearchParams: () => new URLSearchParams(),
 }))
 
 vi.mock('next-intl', () => ({

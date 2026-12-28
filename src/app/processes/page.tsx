@@ -100,7 +100,10 @@ export default function ProcessesPage() {
   const searching = searchApplies(search)
   const { userId, authLoading } = useAuth()
 
-  const listQuery = useEntityListQuery({}, { resetPageOn: searchKey(search) })
+  const listQuery = useEntityListQuery(
+    {},
+    { resetPageOn: searchKey(search), pageInUrl: true }
+  )
   const setPage = listQuery.setPage
   const filters = useEntityListFilters(useCallback(() => setPage(1), [setPage]))
   const { useList, useRemove, useRestore, usePrefetchDetail } = useProcesses()

@@ -34,6 +34,7 @@ vi.mock('@/contexts', () => ({
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => '/objects',
+  useSearchParams: () => new URLSearchParams(),
 }))
 
 vi.mock('@/hooks/api/leaves', () => ({ useUnits: () => ({ data: undefined }) }))

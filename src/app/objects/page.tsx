@@ -77,7 +77,7 @@ export default function ObjectsPage() {
   const { drafts, deleteDraft } = useObjectDrafts()
   const listQuery = useEntityListQuery(
     { scope },
-    { resetPageOn: searchKey(search) }
+    { resetPageOn: searchKey(search), pageInUrl: true }
   )
   const { useList, usePrefetchDetail } = useObjects()
   // Warm the detail cache on hover so the sheet opens populated.

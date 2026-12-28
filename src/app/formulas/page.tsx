@@ -94,7 +94,10 @@ export default function FormulasPage() {
   const searching = searchApplies(search)
   const { userId } = useAuth()
 
-  const listQuery = useEntityListQuery({}, { resetPageOn: searchKey(search) })
+  const listQuery = useEntityListQuery(
+    {},
+    { resetPageOn: searchKey(search), pageInUrl: true }
+  )
   const { useList, useRemove, useRestore } = useFormulas()
   const removeMutation = useRemove()
   const restoreMutation = useRestore()
