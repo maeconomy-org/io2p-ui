@@ -13,7 +13,9 @@ import { redactValue } from '@/lib/observability/redact'
 import {
   checkSimpleRateLimit,
   getClientIdentifier,
+  getClientIp,
 } from '@/lib/http/rate-limit'
+import { telemetryLimits } from '@/lib/http/rate-limit-config'
 
 // Same-origin telemetry ingest for the browser ship sink (observability plan
 // §1.6): ad-blocker-proof, the OTLP ingest key stays server-side, and this is
@@ -28,9 +30,6 @@ import {
 const MAX_PAYLOAD_BYTES = 64 * 1024
 const MAX_RECORDS_PER_BATCH = 50
 const MAX_FIELD_STRING = 4 * 1024
-// Generous for real usage, cheap to hold against a hostile loop: the ship
-// sink already self-throttles at 60 records/min per page.
-const RATE_LIMIT_MAX_BATCHES = 60
 const RATE_LIMIT_WINDOW_SECONDS = 60
 
 const SEVERITY_NUMBER: Record<LogLevel, number> = {
@@ -230,13 +229,28 @@ export async function POST(request: NextRequest) {
       return new NextResponse(null, { status: 413 })
     }
 
-    const identifier = getClientIdentifier(request)
-    const { allowed } = checkSimpleRateLimit(
-      'telemetry',
-      identifier,
-      RATE_LIMIT_MAX_BATCHES,
-      RATE_LIMIT_WINDOW_SECONDS
-    )
+    // Three limits, widest last. The per-client key includes the user-agent (fairness behind one
+    // shared address) and a caller picks that freely, so the per-IP and global limits sit on top.
+    const limits = telemetryLimits()
+    const allowed =
+      checkSimpleRateLimit(
+        'telemetry-ip',
+        getClientIp(request),
+        limits.perIp,
+        RATE_LIMIT_WINDOW_SECONDS
+      ).allowed &&
+      checkSimpleRateLimit(
+        'telemetry',
+        getClientIdentifier(request),
+        limits.perClient,
+        RATE_LIMIT_WINDOW_SECONDS
+      ).allowed &&
+      checkSimpleRateLimit(
+        'telemetry-global',
+        '*',
+        limits.global,
+        RATE_LIMIT_WINDOW_SECONDS
+      ).allowed
     if (!allowed) {
       // Retry-After tells a well-behaved client when the fixed window rolls
       // over; the ship sink drops rather than retries, but proxies and any

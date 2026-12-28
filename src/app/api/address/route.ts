@@ -1,6 +1,7 @@
 import { logger } from '@/lib/observability/logger'
 import { tripwire } from '@/lib/http/tripwire'
 import { checkSimpleRateLimit, getClientIp } from '@/lib/http/rate-limit'
+import { addressLimits } from '@/lib/http/rate-limit-config'
 import { NextRequest, NextResponse } from 'next/server'
 
 const AUTOCOMPLETE_URL =
@@ -8,12 +9,6 @@ const AUTOCOMPLETE_URL =
 const LOOKUP_URL = 'https://lookup.search.hereapi.com/v1/lookup'
 
 const WINDOW_SECONDS = 60
-/** Generous on purpose: keyed on IP, so one office NAT is one bucket and several people typing
- *  addresses at once must still fit. A script blows through it in seconds. */
-const PER_IP_PER_MINUTE = 300
-/** The per-IP limit slows ONE source; it does not bound the bill, because N sources cost N × the
- *  limit. This does. Sized well above any plausible real load so it only ever trips on abuse. */
-const GLOBAL_PER_MINUTE = 3000
 /** HERE ignores anything longer, and the value is forwarded verbatim. */
 const MAX_QUERY_LENGTH = 100
 
@@ -34,20 +29,18 @@ export async function GET(request: NextRequest) {
   const blocked = tripwire(request)
   if (blocked) return blocked
 
+  // Per IP: generous on purpose, one office NAT is one bucket. The global limit bounds the HERE
+  // bill, which N sources would otherwise multiply.
+  const limits = addressLimits()
   const ip = getClientIp(request)
   if (
-    !checkSimpleRateLimit('address', ip, PER_IP_PER_MINUTE, WINDOW_SECONDS)
-      .allowed
+    !checkSimpleRateLimit('address', ip, limits.perIp, WINDOW_SECONDS).allowed
   ) {
     return tooManyRequests()
   }
   if (
-    !checkSimpleRateLimit(
-      'address-global',
-      '*',
-      GLOBAL_PER_MINUTE,
-      WINDOW_SECONDS
-    ).allowed
+    !checkSimpleRateLimit('address-global', '*', limits.global, WINDOW_SECONDS)
+      .allowed
   ) {
     logger.warn('address_global_rate_limit', { ip })
     return tooManyRequests()
