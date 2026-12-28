@@ -215,8 +215,8 @@ describe('EntitySheetShell', () => {
     function writeFrom(control: HTMLElement, rerender: (ui: any) => void) {
       control.focus()
       fireEvent.submit(document.body.querySelector('form')!)
-      rerender(shell({ ...body, isWriting: true }))
       control.blur()
+      rerender(shell({ ...body, isWriting: true }))
     }
 
     it('gives the focus back to the control that had it', () => {
