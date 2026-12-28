@@ -9,6 +9,7 @@ import type { ObjectDTO } from 'io2p-client'
 import { useObjects } from '@/hooks/api/entities'
 import { useIomClient } from '@/lib/io2p'
 import {
+  editErrorMessage,
   iomStatus,
   isIdempotencyKeyReused,
   isWriteConflict,
@@ -192,7 +193,7 @@ export function useEntityForm(
         form.setError('root.save', { type: 'server', message: t(key) })
         return
       }
-      const message = saveErrorMessage(err)
+      const message = entity ? editErrorMessage(err) : saveErrorMessage(err)
       toast.error(t(message.key, message.values))
       form.setError('root.save', {
         type: 'server',

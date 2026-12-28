@@ -791,6 +791,7 @@
     "itemsCountMoreThan": "{count, number}+ items",
     "saveError": {
       "conflict": "This changed elsewhere since you opened it. Copy your changes, reopen it, and apply them again.",
+      "newerVersion": "There is a newer version. This can be from another person, or from your own upload. Copy your changes, choose Cancel, and make them again.",
       "invalid": "Could not save — {detail}",
       "notFound": "That item no longer exists, or you cannot see it.",
       "propertyKeyRequired": "Give every property a name before saving.",

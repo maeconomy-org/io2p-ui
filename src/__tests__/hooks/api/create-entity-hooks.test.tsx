@@ -1,7 +1,11 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from '@tanstack/react-query'
 
 import { createEntityHooks } from '@/hooks/api/create-entity-hooks'
 
@@ -158,6 +162,53 @@ describe('createEntityHooks', () => {
       expect(invalidateSpy).toHaveBeenCalledWith({
         queryKey: ['things', 'list'],
       })
+    })
+  })
+
+  describe('useUpdate and the pages that show the entity', () => {
+    it('ends after the entity is read again, and does not wait for the lists or the totals', async () => {
+      resource.get.mockResolvedValueOnce({ id: '3', name: 'old' })
+      resource.list.mockResolvedValueOnce({ data: [] })
+      resource.update.mockResolvedValue({ id: '3', name: 'renamed' })
+      const totals = vi.fn().mockResolvedValueOnce([])
+      const { wrapper } = makeWrapper()
+      const { result } = renderHook(
+        () => ({
+          detail: things.useGet('3', { includeDeleted: true }),
+          list: things.useList(),
+          totals: useQuery({
+            queryKey: [...keys.detail('3'), 'totals'],
+            queryFn: () => totals(),
+          }),
+          update: things.useUpdate(),
+        }),
+        { wrapper }
+      )
+      await waitFor(() => expect(result.current.detail.data).toBeDefined())
+      await waitFor(() => expect(result.current.list.data).toBeDefined())
+      await waitFor(() => expect(result.current.totals.data).toBeDefined())
+      totals.mockReturnValue(new Promise(() => {}))
+
+      let give: (value: Dto) => void = () => {}
+      resource.get.mockReturnValue(new Promise((resolve) => (give = resolve)))
+      resource.list.mockReturnValue(new Promise(() => {}))
+      const ended = vi.fn()
+      act(() => {
+        void result.current.update
+          .mutateAsync({ id: '3', body: { name: 'renamed' } })
+          .then(ended)
+      })
+      await waitFor(() => expect(resource.list).toHaveBeenCalledTimes(2))
+      await waitFor(() => expect(resource.get).toHaveBeenCalledTimes(2))
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+      expect(ended).not.toHaveBeenCalled()
+
+      act(() => give({ id: '3', name: 'renamed' }))
+      await waitFor(() => expect(ended).toHaveBeenCalled())
+      expect(resource.get).toHaveBeenCalledTimes(2)
+      expect(totals).toHaveBeenCalledTimes(2)
     })
   })
 

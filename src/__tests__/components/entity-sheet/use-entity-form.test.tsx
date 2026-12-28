@@ -337,7 +337,7 @@ describe('useEntityForm', () => {
       await expect(result.current.submit()).resolves.toBeUndefined()
     })
 
-    expect(toastError).toHaveBeenCalledWith('objects.saveError.conflict')
+    expect(toastError).toHaveBeenCalledWith('objects.saveError.newerVersion')
     expect(onSaved).not.toHaveBeenCalled()
     expect(result.current.form.formState.isDirty).toBe(true)
     expect(result.current.form.getValues('name')).toBe('Wall B')

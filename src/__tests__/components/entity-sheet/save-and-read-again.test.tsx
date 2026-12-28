@@ -131,6 +131,49 @@ describe.each([
     expect(sheet.current.page).toBe('draft')
   })
 
+  it('ends on the new version, so the next one is not in conflict with it', async () => {
+    let give: (value: object) => void = () => {}
+    resource.update.mockResolvedValue(answer(4, 'First'))
+    const sheet = await open()
+    resource.get.mockReturnValue(new Promise((resolve) => (give = resolve)))
+    type(sheet, 'First')
+    let saving: Promise<void> | undefined
+    act(() => {
+      saving = sheet.current.submit()
+    })
+    await waitFor(() => expect(resource.get).toHaveBeenCalledTimes(2))
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(sheet.current.isWriting).toBe(true)
+    await act(async () => {
+      give(answer(4, 'First'))
+      await saving
+    })
+    expect(sheet.current.isWriting).toBe(false)
+    expect(sheet.current.page).toBe('loaded')
+
+    type(sheet, 'Second')
+    await save(sheet)
+    expect(resource.update).toHaveBeenLastCalledWith(
+      'id-1',
+      { name: 'Second' },
+      { ifMatch: 4 }
+    )
+  })
+
+  it('ends when the read after it fails, and says so', async () => {
+    resource.update.mockResolvedValue(answer(4, 'My edit'))
+    const sheet = await open()
+    resource.get.mockRejectedValue(new Error('down'))
+    type(sheet, 'My edit')
+    await save(sheet)
+    expect(sheet.current.isWriting).toBe(false)
+    expect(sheet.current.form.formState.errors.root).toBeUndefined()
+    expect(sheet.current.page).toBe('unloaded')
+    expect(nameIn(sheet)).toBe('My edit')
+  })
+
   it('can be done again on the new version after a conflict', async () => {
     resource.update.mockRejectedValueOnce(
       new PreconditionFailedError({
@@ -145,6 +188,9 @@ describe.each([
     await save(sheet)
     await waitFor(() => expect(resource.get).toHaveBeenCalledTimes(2))
     expect(nameIn(sheet)).toBe('My edit')
+    expect(sheet.current.form.formState.errors.root?.save?.message).toBe(
+      'objects.saveError.newerVersion'
+    )
 
     act(() => sheet.current.form.reset())
     await waitFor(() => expect(nameIn(sheet)).toBe('Theirs'))

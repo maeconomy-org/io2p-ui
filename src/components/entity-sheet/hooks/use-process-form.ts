@@ -8,7 +8,12 @@ import type { ProcessDTO } from 'io2p-client'
 
 import { useProcesses } from '@/hooks/api/entities'
 import { useIomClient } from '@/lib/io2p'
-import { iomStatus, isWriteConflict, saveErrorMessage } from '@/lib/io2p-errors'
+import {
+  editErrorMessage,
+  iomStatus,
+  isWriteConflict,
+  saveErrorMessage,
+} from '@/lib/io2p-errors'
 import { logger } from '@/lib/observability/logger'
 import { queryKeys } from '@/lib/query-keys'
 import {
@@ -165,7 +170,7 @@ export function useProcessForm(
           queryKey: queryKeys.processes.detail(process.id),
         })
       }
-      const message = saveErrorMessage(err)
+      const message = process ? editErrorMessage(err) : saveErrorMessage(err)
       toast.error(t(message.key, message.values))
       form.setError('root.save', {
         type: 'server',

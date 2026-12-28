@@ -4,6 +4,7 @@ import { ApiError } from 'io2p-client'
 // or a removed translation key is a typecheck failure, not a runtime "objects.saveError.foo" render.
 export type SaveErrorKey =
   | 'objects.saveError.conflict'
+  | 'objects.saveError.newerVersion'
   | 'objects.saveError.invalid'
   | 'objects.saveError.notFound'
   | 'objects.permissionDenied'
@@ -198,6 +199,16 @@ export function iomDetail(error: unknown): string | undefined {
 export function isWriteConflict(error: unknown): boolean {
   const status = iomStatus(error)
   return status === 409 || status === 412
+}
+
+/**
+ * `saveErrorMessage` for an edit of an object or a process. A finished upload also makes a new
+ * version of those, so a conflict can be with the user's own file.
+ */
+export function editErrorMessage(error: unknown): SaveErrorMessage {
+  return isWriteConflict(error)
+    ? { key: 'objects.saveError.newerVersion' }
+    : saveErrorMessage(error)
 }
 
 /**

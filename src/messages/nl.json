@@ -791,6 +791,7 @@
     "itemsCountMoreThan": "{count, number}+ items",
     "saveError": {
       "conflict": "Dit is elders gewijzigd sinds u het opende. Kopieer uw wijzigingen, open het opnieuw en pas ze opnieuw toe.",
+      "newerVersion": "Er is een nieuwere versie. Die kan van iemand anders zijn, of van uw eigen upload. Kopieer uw wijzigingen, kies Annuleren en maak ze opnieuw.",
       "invalid": "Opslaan mislukt — {detail}",
       "notFound": "Dit bestaat niet meer, of u kunt het niet zien.",
       "propertyKeyRequired": "Geef elke eigenschap een naam voordat u opslaat.",
