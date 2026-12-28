@@ -1656,6 +1656,7 @@
       "nameBlank": "Naam is leeg",
       "duplicateKey": "Dubbele sleutel \"{key}\"",
       "parentUnresolved": "Bovenliggend \"{parent}\" is geen rij in dit blad en geen object-id",
+      "fileUrlNotAllowed": "Bestandslink \"{url}\" is niet toegestaan — gebruik een openbaar https-adres",
       "parentDropped": "Bovenliggend \"{parent}\" is zelf geweigerd, dus deze rij kan ook niet worden aangemaakt"
     },
     "blocked": {

@@ -42,7 +42,7 @@ type View = 'all' | 'valid' | 'invalid'
  * unfixable. Each reason has exactly one responsible column.
  */
 function columnOf(problem: BuildProblem, wizard: ImportWizard): number | null {
-  const kindOf = (kind: 'name' | 'key' | 'parent') => {
+  const kindOf = (kind: 'name' | 'key' | 'parent' | 'fileUrl') => {
     const found = Object.entries(wizard.mapping.columns).find(
       ([, target]) => target.kind === kind
     )
@@ -58,6 +58,8 @@ function columnOf(problem: BuildProblem, wizard: ImportWizard): number | null {
     case 'import.problem.parentUnresolved':
     case 'import.problem.parentDropped':
       return kindOf('parent')
+    case 'import.problem.fileUrlNotAllowed':
+      return kindOf('fileUrl')
     case 'import.problem.levelBlank': {
       // `level` is 1-based in the message, because that is how it reads to a user.
       const level = Number(problem.values?.level ?? 0) - 1

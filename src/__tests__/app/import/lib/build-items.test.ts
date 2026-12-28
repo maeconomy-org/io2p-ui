@@ -449,6 +449,54 @@ describe('buildItems — cell handling', () => {
     expect(body(built.items[0]!).files).toHaveLength(1)
   })
 
+  it.each([
+    'javascript:alert(1)',
+    'http://example.com/a.pdf',
+    'https://10.0.0.1/a.pdf',
+    'https://user:pw@example.com/a.pdf',
+  ])('refuses the row, with a named problem, for the link %s', (url) => {
+    const built = buildItems(
+      [
+        ['Bad', 'x', url],
+        ['Good', 'y', 'https://plans.example.com/a.pdf'],
+      ],
+      simple,
+      ['Name', 'Value', 'Link'],
+      [7, 8]
+    )
+    expect(built.items).toHaveLength(1)
+    expect(body(built.items[0]!).name).toBe('Good')
+    expect(built.problems).toEqual([
+      { row: 7, key: 'import.problem.fileUrlNotAllowed', values: { url } },
+    ])
+  })
+
+  it('refuses the children of a row whose link is refused', () => {
+    const built = buildItems(
+      [
+        ['k1', 'Parent', '', 'javascript:alert(1)'],
+        ['k2', 'Child', 'k1', ''],
+      ],
+      {
+        columns: {
+          0: { kind: 'key' },
+          1: { kind: 'name' },
+          2: { kind: 'parent' },
+          3: { kind: 'fileUrl' },
+        },
+        levels: [],
+        attachTo: {},
+        destination: null,
+      },
+      ['Key', 'Name', 'Parent', 'Link']
+    )
+    expect(built.items).toHaveLength(0)
+    expect(built.problems.map((p) => p.key)).toEqual([
+      'import.problem.fileUrlNotAllowed',
+      'import.problem.parentDropped',
+    ])
+  })
+
   it('collapses a repeated value but keeps genuinely different ones', () => {
     const built = buildItems(
       [

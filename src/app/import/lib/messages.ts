@@ -19,6 +19,7 @@ export type ImportMessageKey =
   | 'import.problem.nameBlank'
   | 'import.problem.duplicateKey'
   | 'import.problem.parentUnresolved'
+  | 'import.problem.fileUrlNotAllowed'
   // Distinct: the parent WAS declared, it was just refused itself. Sending the operator hunting a
   // typo that is not there is worse than saying nothing.
   | 'import.problem.parentDropped'

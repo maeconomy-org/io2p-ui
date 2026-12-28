@@ -16,6 +16,7 @@ import {
 
 import { cn } from '@/lib/utils'
 import type { DraftFile } from '@/lib/entity'
+import { isAllowedExternalFileReference } from '@/lib/validations/external-file-reference'
 
 import { isImageFile } from './file-helpers'
 import type { FileState } from './use-file-state'
@@ -91,19 +92,21 @@ export function FileActions({
       className={cn('flex shrink-0 items-center gap-0.5', className)}
       onClick={(e) => e.stopPropagation()}
     >
-      {!state.deleted && isRef && file.reference?.url && (
-        <a
-          href={file.reference.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="file-open-external"
-          aria-label={`${t('objects.files.openExternal')} ${state.name}`}
-          title={t('objects.files.openExternal')}
-          className={cn(ACTION, 'hover:text-foreground')}
-        >
-          <ExternalLink className="h-3.5 w-3.5" />
-        </a>
-      )}
+      {!state.deleted &&
+        isRef &&
+        isAllowedExternalFileReference(file.reference?.url) && (
+          <a
+            href={file.reference.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="file-open-external"
+            aria-label={`${t('objects.files.openExternal')} ${state.name}`}
+            title={t('objects.files.openExternal')}
+            className={cn(ACTION, 'hover:text-foreground')}
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        )}
 
       {canPreview && (
         <button
