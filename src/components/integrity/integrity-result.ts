@@ -110,6 +110,7 @@ function verifiedLines(
     since,
     confirmed,
     stateProven,
+    stillWaits,
     remembered,
   }: Extract<IntegrityCheck, { outcome: 'verified' }>,
   page: PageState
@@ -125,7 +126,12 @@ function verifiedLines(
   if (confirmed !== undefined) {
     lines.push({ key: 'result.confirmed', values: { confirmed } })
   }
-  if (!stateProven) {
+  if (stillWaits !== undefined) {
+    lines.push({
+      key: 'result.stillWaits',
+      values: { waits: stillWaits, newer: checkpoint - stillWaits },
+    })
+  } else if (!stateProven) {
     lines.push({ key: 'result.stateWaits', values: { checkpoint } })
   }
   return lines

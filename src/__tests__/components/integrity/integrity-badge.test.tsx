@@ -183,7 +183,23 @@ describe('IntegrityBadge after a check', () => {
         [
           'The log still holds everything from checkpoint 2',
           'Your earlier check at checkpoint 2 is now confirmed.',
-          'a later checkpoint must still confirm it',
+          'Checkpoint 5 is new. A later check can confirm it.',
+        ],
+      ],
+      [
+        'a node that does not confirm the check before',
+        { ...VERIFIED, since: 4, stateProven: false, stillWaits: 2 },
+        [
+          'The log still holds everything from checkpoint 4',
+          'The node has not confirmed your check at checkpoint 2 yet, and it is now 3 checkpoints further.',
+        ],
+      ],
+      [
+        'one checkpoint later',
+        { ...VERIFIED, since: 4, stateProven: false, stillWaits: 4 },
+        [
+          'The log still holds everything from checkpoint 4',
+          'it is now 1 checkpoint further.',
         ],
       ],
     ]

@@ -23,7 +23,10 @@ export type IntegrityCheck =
       checkpoint: number
       /** False when the browser cannot store the checkpoint, so a later check has less to go on. */
       remembered: boolean
-    } & Pick<TrustedCheckpoint, 'since' | 'confirmed' | 'stateProven'>)
+    } & Pick<
+      TrustedCheckpoint,
+      'since' | 'confirmed' | 'stateProven' | 'stillWaits'
+    >)
   | { outcome: 'not-checkpointed' }
   /** The proof is good, but for another version than the one on screen. */
   | { outcome: 'other-version'; shown: number; proven: number }
@@ -80,7 +83,7 @@ async function checkOnce(deps: IntegrityCheckDeps): Promise<IntegrityCheck> {
   const areas = shownDifferences(shown, proof.view ?? {})
   if (areas.length > 0) return { outcome: 'data-differs', areas }
 
-  const { since, confirmed, stateProven } = trust
+  const { since, confirmed, stateProven, stillWaits } = trust
   return {
     outcome: 'verified',
     version: shown.currentVersion,
@@ -88,6 +91,7 @@ async function checkOnce(deps: IntegrityCheckDeps): Promise<IntegrityCheck> {
     since,
     confirmed,
     stateProven,
+    stillWaits,
     remembered,
   }
 }

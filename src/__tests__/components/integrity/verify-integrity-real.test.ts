@@ -69,6 +69,7 @@ describe('checkIntegrity with real proofs', () => {
       checkpoint: 2,
       since: 1,
       stateProven: false,
+      stillWaits: 1,
       remembered: true,
     })
     expect(pinStore('https://node').read()).toEqual({

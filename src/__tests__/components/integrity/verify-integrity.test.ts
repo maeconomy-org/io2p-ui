@@ -186,7 +186,7 @@ describe('checkIntegrity: a node with regular writes', () => {
     expect(await checkIntegrity(d)).toMatchObject({ stateProven: true })
   })
 
-  it('keeps the older state waiting when the node does not prove it yet', async () => {
+  it('keeps the older state waiting when the node does not prove it yet, and says which', async () => {
     const { pin, value } = memoryPin(waiting(cp(2)))
     const d = node(cp(5), pin)
     d.verify.verifyCheckpointProof.mockResolvedValue({
@@ -197,6 +197,7 @@ describe('checkIntegrity: a node with regular writes', () => {
       outcome: 'verified',
       confirmed: undefined,
       stateProven: false,
+      stillWaits: 2,
     })
     expect(value()).toEqual({
       log: cp(5),

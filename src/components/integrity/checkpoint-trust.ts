@@ -33,6 +33,11 @@ export interface TrustedCheckpoint {
   confirmed?: number
   /** False while the state root of `checkpoint` waits for a later checkpoint. */
   stateProven: boolean
+  /**
+   * An older checkpoint whose state root the node still does not confirm. Honest while the node
+   * has a backlog of writes, but a false state root would look the same, so the user must see it.
+   */
+  stillWaits?: number
   next: RememberedCheckpoints
 }
 
@@ -115,6 +120,10 @@ export async function trustCheckpoint(
     confirmed,
     stateProven:
       state.proven && verify.sameCheckpoint(state.checkpoint, current),
+    stillWaits:
+      !state.proven && state.checkpoint.n < current.n
+        ? state.checkpoint.n
+        : undefined,
     next: { log: current, state },
   }
 }
