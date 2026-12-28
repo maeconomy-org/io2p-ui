@@ -173,6 +173,7 @@ describe('CommandCenter saved searches', () => {
     await waitFor(() => expect(saveButton()).toBeEnabled())
     await user.click(saveButton())
     await user.click(screen.getByTestId('add-filter'))
+    await screen.findByTestId('filter-panel')
     expect(screen.getByTestId('filter-panel')).toBeInTheDocument()
     expect(screen.queryByTestId('save-search-form')).toBeNull()
     await user.click(saveButton())

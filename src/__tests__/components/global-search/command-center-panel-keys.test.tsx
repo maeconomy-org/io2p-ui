@@ -81,6 +81,7 @@ const setup = async (
 
 const openCreated = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(addFilter())
+  await screen.findByTestId('filter-panel')
   await user.click(screen.getByRole('button', { name: /filterPanel\.created/ }))
 }
 const day = (iso: string) =>
@@ -95,6 +96,7 @@ describe('the filter panel applies and searches', () => {
   it('FP1 runs the search on Apply and keeps the dialog open', async () => {
     const { user, onSearch, onOpenChange } = await setup()
     await user.click(addFilter())
+    await screen.findByTestId('filter-panel')
     await user.type(screen.getByLabelText('filterPanel.numberKey'), 'mass')
     await user.type(screen.getByLabelText('filterPanel.numberFrom'), '2')
     await user.click(apply())
@@ -108,6 +110,7 @@ describe('the filter panel applies and searches', () => {
   it('FP2 applies on Enter in a panel field', async () => {
     const { user, onSearch } = await setup()
     await user.click(addFilter())
+    await screen.findByTestId('filter-panel')
     await user.type(screen.getByLabelText('filterPanel.numberKey'), 'mass')
     await user.type(screen.getByLabelText('filterPanel.numberTo'), '5{Enter}')
 
@@ -118,6 +121,7 @@ describe('the filter panel applies and searches', () => {
   it('FP3 applies nothing and searches nothing when a field is wrong', async () => {
     const { user, onSearch } = await setup()
     await user.click(addFilter())
+    await screen.findByTestId('filter-panel')
     await user.type(screen.getByLabelText('filterPanel.numberFrom'), '2')
     await user.click(apply())
 
@@ -128,6 +132,7 @@ describe('the filter panel applies and searches', () => {
   it('a property typed alone is not dropped by Enter in the search box', async () => {
     const { user, onSearch } = await setup()
     await user.click(addFilter())
+    await screen.findByTestId('filter-panel')
     await user.type(screen.getByLabelText('filterPanel.propertyKey'), 'colour')
     await user.click(input())
     await user.keyboard('{Enter}')
@@ -239,6 +244,7 @@ describe('unit suggestions', () => {
   it('FP11 offers the units that start with the typed text', async () => {
     const { user } = await setup()
     await user.click(addFilter())
+    await screen.findByTestId('filter-panel')
     const unit = screen.getByLabelText('filterPanel.numberUnit')
     await user.type(unit, 'k')
 

@@ -45,7 +45,7 @@ import {
   type ParsedSearch,
   type SearchListType,
 } from './search-parser'
-import { FilterPanel, type FilterPanelHandle } from './filter-panel'
+import type { FilterPanelHandle } from './filter-panel'
 import { readRecentSearches, saveRecentSearch } from './recent-searches'
 import { useAuth } from '@/contexts/auth-context'
 import type { PanelField } from './filter-panel-query'
@@ -63,6 +63,13 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui'
+
+// The navbar puts this dialog on every page, the login page too; the panel brings the calendar.
+// Not next/dynamic: it keeps the `ref` for itself, and Enter reads the panel through it.
+const loadFilterPanel = () => import('./filter-panel')
+const FilterPanel = React.lazy(() =>
+  loadFilterPanel().then((m) => ({ default: m.FilterPanel }))
+)
 
 interface CommandCenterProps {
   open?: boolean
@@ -261,6 +268,8 @@ export function CommandCenter({
   // A real side effect: moving focus is something only the DOM can do.
   React.useEffect(() => {
     if (!open) return
+    // Fetched with the dialog, so "Add filter" opens at once. A failure shows when it is opened.
+    loadFilterPanel().catch(() => undefined)
     const id = setTimeout(() => {
       inputRef.current?.focus()
       // Select all text so the user can simply type over it.
@@ -659,21 +668,23 @@ export function CommandCenter({
             />
           )}
           {panelOpen && (
-            <FilterPanel
-              key={panel.n}
-              ref={panelRef}
-              id={panelId}
-              query={inputValue}
-              ranges={listType === 'objects'}
-              focusField={panel.focus}
-              editProperty={panel.edit}
-              onApply={(query) => {
-                setInputValue(query)
-                setPanel({ session, open: false })
-                inputRef.current?.focus()
-                runSearch(query, false)
-              }}
-            />
+            <React.Suspense fallback={null}>
+              <FilterPanel
+                key={panel.n}
+                ref={panelRef}
+                id={panelId}
+                query={inputValue}
+                ranges={listType === 'objects'}
+                focusField={panel.focus}
+                editProperty={panel.edit}
+                onApply={(query) => {
+                  setInputValue(query)
+                  setPanel({ session, open: false })
+                  inputRef.current?.focus()
+                  runSearch(query, false)
+                }}
+              />
+            </React.Suspense>
           )}
           {/* Filter Suggestions */}
           {!panelOpen && showSuggestions && currentSuggestions.length > 0 && (
