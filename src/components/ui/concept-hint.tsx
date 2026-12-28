@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { HelpCircle } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -57,36 +57,47 @@ export function ConceptHint({
   onOpenChange,
   className,
 }: ConceptHintProps) {
+  const descriptionId = useId()
+
+  // The card is not in the page until it opens, and HoverCard gives its content no role and no link
+  // to the trigger. A copy that is always there, named by `aria-describedby`, is what a screen
+  // reader announces on focus. The footer is left out: it holds links, which a description cannot.
   return (
-    <HoverCard openDelay={150} closeDelay={200} onOpenChange={onOpenChange}>
-      <HoverCardTrigger asChild>
-        <button
-          type="button"
-          aria-label={
-            unread && unreadLabel ? `${label} — ${unreadLabel}` : label
-          }
-          className={cn(
-            'relative inline-flex shrink-0 items-center justify-center rounded-full',
-            'text-muted-foreground/70 transition-colors hover:text-foreground',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            className
-          )}
-        >
-          <HelpCircle className="h-4 w-4" />
-          {/* Absolute, so appearing and clearing never move the heading. */}
-          {unread && (
-            <span
-              aria-hidden="true"
-              data-testid="concept-hint-unread"
-              className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-primary ring-2 ring-background"
-            />
-          )}
-        </button>
-      </HoverCardTrigger>
-      <HoverCardContent className="w-80 text-sm leading-relaxed font-normal">
+    <>
+      <span id={descriptionId} className="sr-only">
         {children}
-        {footer && <div className="mt-3 border-t pt-3">{footer}</div>}
-      </HoverCardContent>
-    </HoverCard>
+      </span>
+      <HoverCard openDelay={150} closeDelay={200} onOpenChange={onOpenChange}>
+        <HoverCardTrigger asChild>
+          <button
+            type="button"
+            aria-describedby={descriptionId}
+            aria-label={
+              unread && unreadLabel ? `${label} — ${unreadLabel}` : label
+            }
+            className={cn(
+              'relative inline-flex shrink-0 items-center justify-center rounded-full',
+              'text-muted-foreground/70 transition-colors hover:text-foreground',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              className
+            )}
+          >
+            <HelpCircle className="h-4 w-4" />
+            {/* Absolute, so appearing and clearing never move the heading. */}
+            {unread && (
+              <span
+                aria-hidden="true"
+                data-testid="concept-hint-unread"
+                className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-primary ring-2 ring-background"
+              />
+            )}
+          </button>
+        </HoverCardTrigger>
+        <HoverCardContent className="w-80 text-sm leading-relaxed font-normal">
+          {children}
+          {footer && <div className="mt-3 border-t pt-3">{footer}</div>}
+        </HoverCardContent>
+      </HoverCard>
+    </>
   )
 }
