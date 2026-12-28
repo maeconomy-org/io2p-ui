@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 
+import { useAuth } from '@/contexts/auth-context'
+
 const STORAGE_KEY = 'iom-breadcrumb-trail'
 
 export interface AncestorItem {
@@ -26,9 +28,14 @@ function subscribe(listener: () => void) {
   }
 }
 
-function getSnapshot(): string {
+// Object names are another person's data once the account changes, and a closed browser never saw
+// the change. So the key carries the user id, and nothing is read or written without one.
+const keyFor = (userId: string) => `${STORAGE_KEY}:${userId}`
+
+function readTrail(userId: string | undefined): string {
+  if (!userId) return '[]'
   try {
-    return localStorage.getItem(STORAGE_KEY) ?? '[]'
+    return localStorage.getItem(keyFor(userId)) ?? '[]'
   } catch {
     return '[]'
   }
@@ -38,9 +45,10 @@ function getServerSnapshot(): string {
   return '[]'
 }
 
-function writeTrail(trail: AncestorItem[]) {
+function writeTrail(userId: string | undefined, trail: AncestorItem[]) {
+  if (!userId) return
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(trail))
+    localStorage.setItem(keyFor(userId), JSON.stringify(trail))
   } catch {
     /* quota exceeded – silently ignore */
   }
@@ -65,6 +73,8 @@ function writeTrail(trail: AncestorItem[]) {
  * The returned `ancestors` array is ordered root → immediate parent.
  */
 export function useBreadcrumbTrail(currentUuid: string | undefined) {
+  const { userId } = useAuth()
+  const getSnapshot = useCallback(() => readTrail(userId), [userId])
   const raw = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 
   const parsed: AncestorItem[] = useMemo(() => {
@@ -88,27 +98,33 @@ export function useBreadcrumbTrail(currentUuid: string | undefined) {
   }, [parsed, currentUuid])
 
   /** Push the current parent before navigating to a child. */
-  const pushAncestor = useCallback((item: AncestorItem) => {
-    const current: AncestorItem[] = JSON.parse(getSnapshot())
-    // Avoid duplicates at the end
-    if (current.length > 0 && current[current.length - 1].uuid === item.uuid)
-      return
-    writeTrail([...current, item])
-  }, [])
+  const pushAncestor = useCallback(
+    (item: AncestorItem) => {
+      const current: AncestorItem[] = JSON.parse(readTrail(userId))
+      // Avoid duplicates at the end
+      if (current.length > 0 && current[current.length - 1].uuid === item.uuid)
+        return
+      writeTrail(userId, [...current, item])
+    },
+    [userId]
+  )
 
   /** Trim the trail up to (but not including) the clicked ancestor. */
-  const navigateToAncestor = useCallback((uuid: string) => {
-    const current: AncestorItem[] = JSON.parse(getSnapshot())
-    const idx = current.findIndex((a) => a.uuid === uuid)
-    if (idx !== -1) {
-      writeTrail(current.slice(0, idx))
-    }
-  }, [])
+  const navigateToAncestor = useCallback(
+    (uuid: string) => {
+      const current: AncestorItem[] = JSON.parse(readTrail(userId))
+      const idx = current.findIndex((a) => a.uuid === uuid)
+      if (idx !== -1) {
+        writeTrail(userId, current.slice(0, idx))
+      }
+    },
+    [userId]
+  )
 
   /** Reset the trail (e.g. when going back to root). */
   const clearTrail = useCallback(() => {
-    writeTrail([])
-  }, [])
+    writeTrail(userId, [])
+  }, [userId])
 
   return { ancestors, pushAncestor, navigateToAncestor, clearTrail }
 }

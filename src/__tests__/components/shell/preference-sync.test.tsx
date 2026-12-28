@@ -259,14 +259,6 @@ describe('clearPreferenceMirrors', () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull()
   })
 
-  it('drops the object names kept for the breadcrumb', () => {
-    localStorage.setItem('iom-breadcrumb-trail', '[{"name":"Secret"}]')
-
-    clearPreferenceMirrors()
-
-    expect(localStorage.getItem('iom-breadcrumb-trail')).toBeNull()
-  })
-
   it('removes the cookie outright when there is no language to keep', () => {
     writeCookie(PREF_COOKIE_NAME, '1.c.n.50.d.')
 
