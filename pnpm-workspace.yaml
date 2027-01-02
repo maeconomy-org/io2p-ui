@@ -61,7 +61,7 @@ overrides:
   brace-expansion: '>=5.0.12'
   # @opentelemetry/sdk-node > exporter-logs-otlp-grpc. getAuthContext can return
   # an unverified peer; fixed inside the 1.14 line.
-  '@grpc/grpc-js@>=1.14.0 <1.14.5': '^1.14.5'
+  '@grpc/grpc-js@>=1.14.0 <1.14.6': '^1.14.6'
   # @sentry/nextjs > @sentry/webpack-plugin > webpack. Host confusion.
   fast-uri@<3.1.5: '>=3.1.5'
   # The rest of the exceljs subtree, plus build-time tooling.
@@ -95,15 +95,15 @@ overrides:
   # Lint (typescript-estree asks ^10) and build (glob 13). Three DoS and
   # escape() advisories, fixed only on the 11 line. Same floor as io2p-auth. The
   # 3.x and 5.x copies (eslint-plugin-react, archiver) are outside the range.
-  minimatch@>=7.0.0 <11.0.8: '^11.0.8'
+  minimatch@>=7.0.0 <11.0.25: '^11.0.25'
   # Build only: @sentry/nextjs 10 > @sentry/bundler-plugins asks ^13.0.6. The
   # 13 line has no fix for GHSA-qxr8-q827-836c. The plugin imports only the
   # named `glob()`, and Sentry 11 itself asks ^14.0.6.
-  glob@>=13.0.0 <14.0.6: '^14.0.6'
+  glob@>=13.0.0 <14.0.9: '^14.0.9'
   # Dev only: @next/bundle-analyzer > webpack-bundle-analyzer, the one copy.
   # Pong flood DoS. Unversioned key for the same reason as nanoid. The parent
   # asks ^7.3.1, and an older open floor here had already moved it to 8.x.
-  ws: '^8.23.0'
+  ws: '^8.23.4'
   # Build only, under webpack and vite. A sourcemap sourcesContent leak.
   terser@<5.51.3: '^5.51.3'
   # Server OTel, under @grpc/proto-loader (asks ^7.2.5). Two decoder advisories.
