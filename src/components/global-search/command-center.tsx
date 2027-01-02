@@ -46,6 +46,7 @@ import {
   type SearchListType,
 } from './search-parser'
 import type { FilterPanelHandle } from './filter-panel'
+import { FilterPanelBoundary } from './filter-panel-boundary'
 import { readRecentSearches, saveRecentSearch } from './recent-searches'
 import { useAuth } from '@/contexts/auth-context'
 import type { PanelField } from './filter-panel-query'
@@ -67,9 +68,15 @@ import {
 // The navbar puts this dialog on every page, the login page too; the panel brings the calendar.
 // Not next/dynamic: it keeps the `ref` for itself, and Enter reads the panel through it.
 const loadFilterPanel = () => import('./filter-panel')
-const FilterPanel = React.lazy(() =>
-  loadFilterPanel().then((m) => ({ default: m.FilterPanel }))
-)
+const lazyFilterPanel = () =>
+  React.lazy(() => loadFilterPanel().then((m) => ({ default: m.FilterPanel })))
+// Shared, so a panel that is loaded shows at once. A lazy component keeps a failed load for ever,
+// so a failure replaces it.
+let sharedFilterPanel = lazyFilterPanel()
+const renewFilterPanel = () => {
+  sharedFilterPanel = lazyFilterPanel()
+  return sharedFilterPanel
+}
 
 interface CommandCenterProps {
   open?: boolean
@@ -173,6 +180,7 @@ export function CommandCenter({
     focus?: PanelField
     edit?: SearchFilter
   }>({ session, open: false })
+  const [FilterPanel, setFilterPanel] = React.useState(() => sharedFilterPanel)
   const panelOpen = panel.session === session && panel.open
   const openPanel = (focus?: PanelField, edit?: SearchFilter) => {
     setSaveRow(null)
@@ -668,23 +676,36 @@ export function CommandCenter({
             />
           )}
           {panelOpen && (
-            <React.Suspense fallback={null}>
-              <FilterPanel
-                key={panel.n}
-                ref={panelRef}
-                id={panelId}
-                query={inputValue}
-                ranges={listType === 'objects'}
-                focusField={panel.focus}
-                editProperty={panel.edit}
-                onApply={(query) => {
-                  setInputValue(query)
-                  setPanel({ session, open: false })
-                  inputRef.current?.focus()
-                  runSearch(query, false)
-                }}
-              />
-            </React.Suspense>
+            <FilterPanelBoundary
+              key={panel.n}
+              id={panelId}
+              onError={() => {
+                const renewed = renewFilterPanel()
+                setFilterPanel(() => renewed)
+              }}
+              onRetry={() => {
+                openPanel(panel.focus, panel.edit)
+                // The retry button goes away; its focus returns to where the panel opens from.
+                panelButtonRef.current?.focus()
+              }}
+            >
+              <React.Suspense fallback={null}>
+                <FilterPanel
+                  ref={panelRef}
+                  id={panelId}
+                  query={inputValue}
+                  ranges={listType === 'objects'}
+                  focusField={panel.focus}
+                  editProperty={panel.edit}
+                  onApply={(query) => {
+                    setInputValue(query)
+                    setPanel({ session, open: false })
+                    inputRef.current?.focus()
+                    runSearch(query, false)
+                  }}
+                />
+              </React.Suspense>
+            </FilterPanelBoundary>
           )}
           {/* Filter Suggestions */}
           {!panelOpen && showSuggestions && currentSuggestions.length > 0 && (

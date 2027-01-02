@@ -1928,6 +1928,7 @@
   "filterPanel": {
     "open": "Filter toevoegen",
     "title": "Filters toevoegen aan de zoekopdracht",
+    "loadFailed": "De filters konden niet laden. Controleer uw verbinding en probeer het opnieuw.",
     "number": "Getal",
     "numberKey": "Eigenschap",
     "numberFrom": "Van (minstens)",

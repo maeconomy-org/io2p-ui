@@ -1928,6 +1928,7 @@
   "filterPanel": {
     "open": "Add filter",
     "title": "Add filters to the search",
+    "loadFailed": "The filters could not load. Check your connection and try again.",
     "number": "Number",
     "numberKey": "Property",
     "numberFrom": "From (at least)",
