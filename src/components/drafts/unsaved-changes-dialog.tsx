@@ -71,7 +71,7 @@ export function UnsavedChangesDialog({
           <AlertDialogAction
             // `hover:` too — buttonVariants() ships `hover:bg-primary/90`, so setting only the base
             // colour leaves the button turning blue under the cursor.
-            className="flex-1 bg-destructive text-white hover:bg-destructive/90"
+            className="flex-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
             data-testid="unsaved-discard"
             onClick={onDiscard}
           >

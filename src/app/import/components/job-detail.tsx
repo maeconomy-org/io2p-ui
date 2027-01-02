@@ -47,6 +47,7 @@ import {
 } from '@/hooks/api/imports'
 
 import { formatTempId } from '@/app/import/lib/build-items'
+import { toCsv } from '@/app/import/lib/csv'
 import { useIomClient } from '@/lib/io2p'
 import { logger } from '@/lib/observability/logger'
 
@@ -122,17 +123,6 @@ function Headline({ job }: { job: ImportJob }) {
 }
 
 /**
- * Escape one CSV field.
- *
- * A reason string routinely contains a comma, and a `key` for a level import is a path. Quoting
- * everything and doubling inner quotes is the whole of RFC 4180 that matters here, and it is far
- * less code than a dependency.
- */
-function csvField(value: unknown): string {
-  return `"${String(value ?? '').replaceAll('"', '""')}"`
-}
-
-/**
  * The failure report as a file — EVERY row, not the page on screen.
  *
  * It was built from `failedPage.data`, which is one page of the node's default size, so a job with
@@ -168,12 +158,8 @@ async function buildReport(
 }
 
 function writeCsv(jobId: string, rows: string[][]): void {
-  // BOM so Excel opens it as UTF-8 — without it a German or Dutch reason renders as mojibake in
-  // the one application the operator is certain to use.
-  const csv = '﻿' + rows.map((row) => row.map(csvField).join(',')).join('\r\n')
-
   const url = URL.createObjectURL(
-    new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' })
   )
   const link = document.createElement('a')
   link.href = url

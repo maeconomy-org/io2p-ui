@@ -12,11 +12,15 @@ import { EMPTY_PROCESS_DRAFT } from '@/lib/entity/process'
 
 const SAVE_ERROR = 'objects.saveError.invalid:{"detail":"key taken"}'
 
-const shellProps = vi.hoisted(() => ({ saveError: [] as unknown[] }))
+const shellProps = vi.hoisted(() => ({
+  saveError: [] as unknown[],
+  isWriting: [] as unknown[],
+}))
 
 vi.mock('@/components/entity-sheet/entity-sheet-shell', () => ({
-  EntitySheetShell: (props: { saveError: unknown }) => {
+  EntitySheetShell: (props: { saveError: unknown; isWriting: unknown }) => {
     shellProps.saveError.push(props.saveError)
+    shellProps.isWriting.push(props.isWriting)
     return null
   },
 }))
@@ -28,7 +32,7 @@ const FAILED = { root: { save: { type: 'server', message: SAVE_ERROR } } }
 function useFailedForm() {
   // An entity draft with every list empty, which all three sheets can read.
   const form = useForm({ defaultValues: EMPTY_PROCESS_DRAFT, errors: FAILED })
-  return { form, submit: vi.fn(), isSubmitting: false }
+  return { form, submit: vi.fn(), isSubmitting: false, isWriting: true }
 }
 vi.mock('@/components/entity-sheet/hooks/use-entity-form', () => ({
   useEntityForm: () => useFailedForm(),
@@ -93,5 +97,11 @@ describe.each([
     render(sheet())
 
     expect(shellProps.saveError.at(-1)).toBe(SAVE_ERROR)
+  })
+
+  it('tells the shell when its form writes', () => {
+    render(sheet())
+
+    expect(shellProps.isWriting.at(-1)).toBe(true)
   })
 })

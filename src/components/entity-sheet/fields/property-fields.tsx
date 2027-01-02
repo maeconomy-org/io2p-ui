@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import {
+  AlertTriangle,
   ChevronRight,
   FunctionSquare,
   Paperclip,
@@ -45,8 +46,10 @@ import {
 import {
   FormulaSelect,
   FormulaBindings,
+  unreadableInputNotes,
   type FormulaSibling,
 } from './formula-value-editor'
+import { FormulaNotes } from './formula-warnings'
 import { AttachmentModal, FileList, FilesControl } from '../files'
 import { DeletedRow } from './deleted-row'
 import { fileBagActions } from './use-file-bag'
@@ -56,6 +59,7 @@ import {
   useValueText,
 } from './property-read-view'
 import { fileCount } from './property-values'
+import { filterProperties } from './property-find'
 import {
   ValueNormalization,
   formulaBoundValueIds,
@@ -115,6 +119,8 @@ interface PropertyFieldsProps {
    * can read a value from another flow.
    */
   siblingSource?: EntityDraft['properties']
+  /** Read view only: show just the properties that hold every word of this text. */
+  find?: string
 }
 
 /**
@@ -155,6 +161,42 @@ function newValue(): DraftValue {
 }
 
 /**
+ * Text no number can be read from. A leading decimal comma (`,5`), a leading comma after a sign
+ * and the typographic minus are numbers a person types, so they are not text here: calling one text
+ * would warn about a value the node may read fine.
+ */
+const readsAsText = (data: string | undefined) => {
+  const text = (data ?? '')
+    .trim()
+    .replace(/^[\u2212\u2013]/, '-')
+    .replace(/^([+-]?),/, '$1.')
+  return text !== '' && !Number.isFinite(Number.parseFloat(text))
+}
+
+/**
+ * The values `collectSiblings` leaves out because they hold text, as key → label. A formula bound
+ * to one of them is no longer a question the node can answer, so the editor warns instead of
+ * saying nothing and storing an error.
+ */
+export function collectUnreadable(
+  properties: EntityDraft['properties'],
+  selfKey: string | undefined,
+  locale: PropertyDictionaryLocale
+): Map<string, string> {
+  const out = new Map<string, string>()
+  properties.forEach((p) => {
+    p.values.forEach((v) => {
+      const key = v.id ?? v.ref
+      if (!key || key === selfKey || v.calc || v.deleted) return
+      if (readsAsText(v.data)) {
+        out.set(key, resolvePropertyLabel(p.key, p.label, locale) || '—')
+      }
+    })
+  })
+  return out
+}
+
+/**
  * Draft values a formula can bind to: key = existing id ?? client ref.
  *
  * Numeric values qualify, and so do EMPTY ones — a template preset applies with its values blank but
@@ -177,8 +219,8 @@ export function collectSiblings(
       // `calc` here and is offered: core chains it, and an unchecked one makes the result unchecked,
       // so its `unitVerified` travels with it into the preview.
       if (!key || key === selfKey || v.calc || v.deleted) return
+      if (readsAsText(v.data)) return
       const text = (v.data ?? '').trim()
-      if (text !== '' && !Number.isFinite(Number.parseFloat(text))) return
       // An edited value still carries the number read for its OLD text.
       const current = v.parsedFrom?.trim() === text
       const num = draftNum(v)
@@ -222,8 +264,10 @@ export function PropertyFields({
   allowViewToggle = true,
   basePath = 'properties',
   siblingSource,
+  find,
 }: PropertyFieldsProps) {
   const t = useTranslations()
+  const locale = useLocale() as PropertyDictionaryLocale
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: basePath,
@@ -293,9 +337,15 @@ export function PropertyFields({
     form.setValue(`${basePath}.${index}.deleted`, false, { shouldDirty: true })
 
   if (!editing) {
+    const all = readProperties ?? []
+    const searching = !!find?.trim()
+    const shown = searching ? filterProperties(all, find ?? '', locale) : all
+    // The page says "no match" itself, so an empty list must not add its own "no properties".
+    if (searching && shown.length === 0) return null
     return (
       <PropertyReadView
-        properties={readProperties ?? []}
+        properties={all}
+        visible={searching ? new Set(shown) : undefined}
         derivedValues={derivedValues}
         rollups={rollups}
         entityId={entityId}
@@ -500,6 +550,23 @@ function PropertyRow({
   const propFiles = row?.files ?? []
   const rowValues = row?.values ?? []
   const fileTotal = allowFiles && row ? fileCount(row) : 0
+  // A saved formula is not opened for editing, so its inputs are checked here, from its trace.
+  const unreadable = collectUnreadable(
+    siblingSource ?? ownProperties,
+    undefined,
+    locale
+  )
+  const staleInputsOf = (value: DraftValue | undefined) =>
+    value?.id && value.calc === undefined
+      ? (derivedValues.get(value.id)?.args ?? []).map((arg) =>
+          arg.source.kind === 'property'
+            ? unreadable.get(arg.source.valueId)
+            : undefined
+        )
+      : []
+  const rowHasStaleInput = rowValues.some((v) =>
+    staleInputsOf(v).some((label) => !!label)
+  )
   // A property worth confirming before delete: it has a name, files, or any non-empty value.
   const hasContent =
     !!propKey ||
@@ -597,6 +664,14 @@ function PropertyRow({
               </span>
             )}
           </span>
+          {rowHasStaleInput && (
+            <AlertTriangle
+              role="img"
+              aria-label={t('objects.formulaEditor.inputNotNumberBadge')}
+              data-testid={`property-input-warning-${index}`}
+              className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-500"
+            />
+          )}
           {fileTotal > 0 && (
             <Badge
               variant="secondary"
@@ -875,6 +950,9 @@ function PropertyRow({
                         </div>
                       )}
                     </div>
+                    <FormulaNotes
+                      notes={unreadableInputNotes(staleInputsOf(value), t)}
+                    />
                     {allowFiles &&
                       valueFiles.length > 0 &&
                       openFiles.has(field.id) && (
@@ -989,6 +1067,11 @@ function PropertyRow({
                         locale,
                         derivedValues,
                         countKeys
+                      )}
+                      unreadable={collectUnreadable(
+                        siblingSource ?? ownProperties,
+                        selfKey,
+                        locale
                       )}
                       onChange={(calc) => setCalc(form, `${base}.calc`, calc)}
                       countedBy={countedBy}

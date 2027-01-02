@@ -1,8 +1,25 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { usePageSize } from '@/hooks/ui/use-page-size'
+
+/**
+ * A filter setter that also sends the list to page 1. A page number only means something for the
+ * filter it was chosen under: page 5 of "All" is past the end of "Mine".
+ */
+export function usePageResetting<T>(
+  set: (value: T) => void,
+  onPageReset: () => void
+) {
+  return useCallback(
+    (value: T) => {
+      set(value)
+      onPageReset()
+    },
+    [set, onPageReset]
+  )
+}
 
 /**
  * The filter state every list page feeds into its query: page size and the deleted toggle.
@@ -13,7 +30,8 @@ import { usePageSize } from '@/hooks/ui/use-page-size'
  */
 export function useEntityListFilters(onPageReset: () => void) {
   const [pageSize, handlePageSizeChange] = usePageSize(onPageReset)
-  const [showDeleted, setShowDeleted] = useState(false)
+  const [showDeleted, setShowDeletedState] = useState(false)
+  const setShowDeleted = usePageResetting(setShowDeletedState, onPageReset)
 
   return { pageSize, showDeleted, setShowDeleted, handlePageSizeChange }
 }

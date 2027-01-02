@@ -43,10 +43,10 @@ describe('ConceptHint', () => {
     expect(screen.getByRole('button')).toHaveAttribute('type', 'button')
   })
 
-  it('keeps the explanation hidden until asked for', () => {
+  it('keeps the visible card closed until asked for', () => {
     render(<ConceptHint label="What is a draft?">Device-local.</ConceptHint>)
 
-    expect(screen.queryByText('Device-local.')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Device-local.')).toHaveLength(1)
   })
 
   it('reveals the explanation on hover', async () => {
@@ -59,7 +59,26 @@ describe('ConceptHint', () => {
 
     await user.hover(screen.getByRole('button'))
 
-    expect(await screen.findByText('Pinned at bind time.')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getAllByText('Pinned at bind time.')).toHaveLength(2)
+    )
+  })
+
+  it('describes the button with the explanation while the card is closed', () => {
+    render(
+      <ConceptHint label="What is a share?" footer={<a href="/x">Start</a>}>
+        A bundle of access.
+      </ConceptHint>
+    )
+
+    const button = screen.getByRole('button', { name: 'What is a share?' })
+    expect(button).toHaveAccessibleDescription('A bundle of access.')
+  })
+
+  it('keeps the explanation out of sight', () => {
+    render(<ConceptHint label="What is a share?">A bundle.</ConceptHint>)
+
+    expect(screen.getByText('A bundle.')).toHaveClass('sr-only')
   })
 })
 

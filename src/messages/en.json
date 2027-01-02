@@ -242,6 +242,7 @@
       "label": "Selection actions",
       "selected": "{count} selected",
       "partial": "{label} {count} of {total}",
+      "unknownAccess": "{count, plural, one {1 item is left out: its access is not known yet.} other {# items are left out: their access is not known yet.}}",
       "deleteTitle": "Delete the selected items?",
       "deleteDescription": "This deletes {count} items. They can be restored afterwards."
     },
@@ -306,6 +307,7 @@
     "welcome": "Welcome to {acronym}",
     "subtitle": "{name} - {description}",
     "loading": "Loading",
+    "signOutFailed": "Signing out failed. You are still signed in. Try again.",
     "needHelp": "Need help with authentication?",
     "mtls": "mTLS Authentication",
     "tagline": "Track, manage, and optimize building materials throughout their lifecycle",
@@ -488,6 +490,9 @@
       "unitUnverifiedPlainShort": "No unit: counted in the total without a unit.",
       "countedTwiceShort": "“{quantity}” may be counted twice: a rollup rule already multiplies by it.",
       "errorOnSave": "No number will be stored: the value will show this error.",
+      "inputNotNumberBadge": "An input of a formula in this property is not a number.",
+      "inputNotNumber": "“{quantity}” is not a number now. This formula cannot be calculated.",
+      "inputNotNumberWhy": "This formula reads “{quantity}”, and its value is now text. If you save, the value of this formula shows an error. Change “{quantity}” back to a number, or bind another value.",
       "warning": {
         "handConversion": "The numbers in this formula multiply or divide the result by {literal}, which looks like a conversion to {unit}. The values it reads are already in standard units, so this scales the result instead of converting it. {unit} is already the result unit and converts by itself. Formulas cannot be edited: duplicate this one without that conversion.",
         "handConversionConstant": "The constant bound to {name} ({literal}) looks like a conversion to {unit}. The values the formula reads are already in standard units, so it scales the result instead of converting it. {unit} is already the result unit and converts by itself. Formulas cannot be edited: duplicate this one without {name}.",
@@ -514,6 +519,7 @@
       "tabDetails": "Details",
       "tabParents": "Parents",
       "unsavedChanges": "{count} unsaved change{count, plural, one {} other {s}}",
+      "newerVersion": "There is a newer version. You cannot save these changes on it. Copy them, choose Cancel, and make them again.",
       "discardConfirm": "Discard unsaved changes?",
       "noProperties": "No properties",
       "tabRelations": "Relations"
@@ -623,8 +629,16 @@
     "deleteConfirmDescriptionWithChildren": "This soft deletes \"{name}\", which has {count, plural, one {# descendant} other {# descendants}}. They stay live and keep working, but \"{name}\" will no longer appear in lists or count toward rollups. You can restore it afterwards.",
     "deleteConfirmDescriptionMoreThan": "This soft deletes \"{name}\", which has more than {count, number} descendants. They stay live and keep working, but \"{name}\" will no longer appear in lists or count toward rollups. You can restore it afterwards.",
     "permissionDenied": "Permission denied. You don't have the required permissions to perform this action.",
+    "find": {
+      "label": "Find in this object",
+      "placeholder": "Find in this object",
+      "count": "{shown} of {total} properties match.",
+      "none": "No property matches."
+    },
     "needsWriteAccess": "Needs write access",
     "viewOnlyNotChoosable": "Objects you can only view are shown, but cannot be chosen.",
+    "accessUnknown": "Access not known yet",
+    "accessUnknownNotChoosable": "Objects with an unknown access level cannot be chosen yet.",
     "qrCodeTitle": "QR Code for {name}",
     "qrCodeDescription": "Scan this code to access the object details",
     "qrCodeDownloadPng": "Download PNG",
@@ -647,6 +661,7 @@
       "parentNotFound": "Parent object not found",
       "breadcrumbRoot": "Root",
       "addChild": "Add Child",
+      "addChildUnknown": "Access to this object is not known yet, so adding items under it is not offered.",
       "addChildUnavailable": "You can view this object, but not add items under it.",
       "addChildWhyLabel": "Why can't I add items here?",
       "addChildDeleted": "This object is deleted, so nothing can be added under it. Restore it first.",
@@ -791,6 +806,7 @@
     "itemsCountMoreThan": "{count, number}+ items",
     "saveError": {
       "conflict": "This changed elsewhere since you opened it. Copy your changes, reopen it, and apply them again.",
+      "newerVersion": "There is a newer version. This can be from another person, or from your own upload. Copy your changes, choose Cancel, and make them again.",
       "invalid": "Could not save — {detail}",
       "notFound": "That item no longer exists, or you cannot see it.",
       "propertyKeyRequired": "Give every property a name before saving.",
@@ -987,6 +1003,12 @@
     "noTemplatesAction": "Create a template"
   },
   "formulas": {
+    "tryOut": {
+      "title": "Try it",
+      "hint": "Enter sample values to see what the node works out. Nothing is saved.",
+      "result": "Result:",
+      "needNumbers": "Enter a number for each variable to see a result."
+    },
     "title": "Formulas",
     "name": "Name",
     "expression": "Expression",
@@ -1514,6 +1536,7 @@
     },
     "familyLocked": "A share holds either objects and processes, or library items — not both. Remove everything to switch.",
     "needsShareAccess": "Needs share access",
+    "accessUnknown": "Access not known yet",
     "ownerOnlyShare": "Only its owner can share this",
     "libraryShareHint": "Library items can only be shared to view. Everyone in this share gets read access.",
     "memberCeilingHint": "You hold {level} access on at least one item, so people in this share can get at most {level}.",
@@ -1633,7 +1656,8 @@
       "nameBlank": "Name is blank",
       "duplicateKey": "Duplicate key \"{key}\"",
       "parentUnresolved": "Parent \"{parent}\" is not a row in this sheet or an object id",
-      "parentDropped": "Parent \"{parent}\" was refused itself, so this row cannot be created either"
+      "parentDropped": "Parent \"{parent}\" was refused itself, so this row cannot be created either",
+      "fileUrlNotAllowed": "File link \"{url}\" is not allowed — use a public https address"
     },
     "blocked": {
       "noFile": "Choose a file first",
@@ -1904,6 +1928,7 @@
   "filterPanel": {
     "open": "Add filter",
     "title": "Add filters to the search",
+    "loadFailed": "The filters could not load. Check your connection and try again.",
     "number": "Number",
     "numberKey": "Property",
     "numberFrom": "From (at least)",
@@ -1969,28 +1994,95 @@
     "status": {
       "pending": "Pending",
       "sealed": "Sealed",
-      "checkpointed": "Checkpointed"
+      "checkpointed": "Recorded, not checked",
+      "verified": "Verified",
+      "failed": "Does not match"
     },
     "explain": {
       "pending": "Saved. This version is not in the event log yet.",
       "sealed": "This version is in the event log. It waits for the next checkpoint.",
-      "checkpointed": "A checkpoint proves this exact version. Verify checks the proof in your browser."
+      "checkpointed": "This version is recorded in a checkpoint. It is not checked yet. Verify checks it in your browser."
     },
-    "proven": "Version {version} is proven by checkpoint {checkpoint}.",
+    "recorded": "Version {version} is recorded in checkpoint {checkpoint}.",
     "verify": "Verify",
     "result": {
-      "pinned": "Verified against checkpoint {checkpoint}. This is the first check in this browser, so it now trusts that checkpoint.",
-      "verified": "Verified against checkpoint {checkpoint}. It matches or extends the checkpoint this browser trusts.",
-      "statePending": "The log of checkpoint {checkpoint} extends the trusted one. Its state is proven after the next checkpoint.",
-      "notCheckpointed": "This version changed since you opened it. Reopen it and try again.",
-      "failed": "Verification failed ({reason}). Do not trust this data.",
+      "mismatch": "The records of this node do not agree, so this data cannot be proven. Do not trust it.",
+      "busy": "The node cannot give a proof now. It may be writing a checkpoint. Try again in a few seconds.",
+      "verified": "Verified. The data of version {version} matches checkpoint {checkpoint}.",
+      "verifiedNotDraft": "The saved version {version} matches checkpoint {checkpoint}. Your unsaved changes on this page are not checked.",
+      "verifiedNotSave": "Version {version} matches checkpoint {checkpoint}. Your last save is not loaded on this page yet, and it is not checked.",
+      "firstCheck": "This is the first check of this node in this browser. The browser now remembers this checkpoint.",
+      "trustedAgain": "This browser forgot what it remembered of this node. It now remembers this checkpoint.",
+      "sameCheckpoint": "This browser remembers the same checkpoint.",
+      "extends": "The log still holds everything from checkpoint {since}, which this browser remembers.",
+      "confirmed": "Your earlier check at checkpoint {confirmed} is now confirmed.",
+      "stateWaits": "Checkpoint {checkpoint} is new. A later check can confirm it.",
+      "stillWaits": "The node has not confirmed your check at checkpoint {waits} yet, and it is now {newer, plural, one {# checkpoint} other {# checkpoints}} further. This can happen when the node is busy. If it stays so, ask the person who runs the node.",
+      "rolledBack": "This browser remembers checkpoint {remembered} of this node, but the node now shows the older checkpoint {shown}. A part of its history is gone. Do not trust this data.",
+      "otherCheckpoint": "Checkpoint {shown} of this node is not the checkpoint {shown} that this browser remembers. Do not trust this data.",
+      "historyDiffers": "Checkpoint {shown} of this node does not continue checkpoint {remembered}, which this browser remembers. The history of the node changed. Do not trust this data.",
+      "notCheckpointed": "This data changed after you opened it. No checkpoint holds the newest version yet.",
+      "newerVersion": "This data changed after you opened it. You see version {shown}, and the proof is for version {proven}.",
+      "olderVersion": "This page shows version {shown}, but the proof is for the older version {proven}. The version on this page is not proven.",
+      "dataDiffers": "The data on this page is not the data in the proof. Do not trust it. Different: {areas}.",
+      "finishEditing": "Save or cancel your changes first. Then you can load the data again.",
+      "notRemembered": "But this browser cannot remember the checkpoint, because its storage is full or blocked. A later check compares with an older checkpoint, or with none.",
+      "needsHttps": "The check works only on a page with HTTPS. Nothing is checked. Ask the person who runs this site.",
+      "reloaded": "The data is loaded again.",
+      "reloadFailed": "Could not load the data again. Try again.",
+      "failed": {
+        "not-checkpointed": "The node gave no proof for this data. It is not verified.",
+        "malformed": "The proof from the node is not complete, or it has a wrong form. This data is not verified.",
+        "wrong-entity": "The node sent the proof of something else. This data is not verified.",
+        "wrong-version": "The node sent the proof of another version. This data is not verified.",
+        "view-mismatch": "The data in the proof is not the data that was recorded. Do not trust it.",
+        "record-mismatch": "The record in the proof is not the record in the checkpoint. Do not trust this data.",
+        "event-hash-mismatch": "A log entry in the proof was changed. Do not trust this data.",
+        "proof-mismatch": "The proof does not lead to the checkpoint. Do not trust this data.",
+        "untrusted-checkpoint": "The node gave two different answers about one checkpoint. Do not trust this data.",
+        "not-a-checkpoint": "The node sent a wrong log entry in place of a checkpoint. Do not trust this data."
+      },
       "error": "Could not load the proof. Try again."
+    },
+    "trustAgain": {
+      "ask": "Trust this node again",
+      "warning": "Do this only when you know why the history changed, for example after a restore from a backup. If you do not know, ask the person who runs the node. This browser remembers checkpoint {remembered}, and the node now shows checkpoint {shown}. The browser will forget checkpoint {remembered} and will start again from what the node shows now.",
+      "cancel": "Cancel",
+      "confirm": "Forget it and trust the node"
+    },
+    "reload": "Load the data again",
+    "area": {
+      "name": "name",
+      "description": "description",
+      "address": "address",
+      "parents": "parents",
+      "cover": "cover image",
+      "properties": "properties",
+      "files": "files",
+      "inputs": "inputs",
+      "outputs": "outputs",
+      "history": "author, dates or deletion"
+    },
+    "notChecked": {
+      "title": "What Verify does not check",
+      "draft": "Your unsaved changes",
+      "totals": "Totals and counts",
+      "numbers": "The number and unit that the node reads from a typed value",
+      "results": "The unit of a calculated value, and warnings about a formula",
+      "names": "Names of people, linked objects, formulas and constants",
+      "files": "Previews and the content of files, and the name, type and size of a file that was added before the log kept them",
+      "hidden": "A cover image or a deleted item that this page does not show",
+      "access": "Who can see or edit this data",
+      "relations": "Lists of other objects and processes that use this data"
     },
     "download": {
       "state": "Download proof",
       "event": "Event proof v{version}",
-      "note": "For an outside verifier. The file holds this entity's data, and the event proof also holds the ids of the people who made the change. Share it only with someone allowed to see them.",
+      "note": "For an outside verifier. The file holds this entity's data, and the event proof also holds the ids of the people who made the change. An event proof keeps showing the data of its version, even after a later change replaced that data. Share it only with someone allowed to see this. The file name shows the node to compare with.",
       "notCheckpointed": "This version changed since you opened it. Reopen it and try again.",
+      "replaced": "A newer version replaced this one. Only people who can edit this data can download the proof of an older version.",
+      "mismatch": "The records of this node do not agree, so this data cannot be proven. Do not trust it. There is no proof to download.",
+      "busy": "The node cannot give a proof now. It may be writing a checkpoint. Try again in a few seconds.",
       "error": "Could not download the proof. Try again."
     }
   }

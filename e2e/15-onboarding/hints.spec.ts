@@ -51,19 +51,10 @@ test.describe('15 - onboarding / tours stay repeatable', () => {
    * The rule this pins: a help tour records NOTHING, so nothing can ever hide
    * it. Only the welcome tour is remembered, because only it starts by itself.
    *
-   * UNRESOLVED, and now narrowed. It is NOT the 429 the earlier note guessed at:
-   * with the node calm it passes 3 runs out of 3 on its own, and 15-onboarding
-   * passes as a whole file. It fails only in a FULL suite run, so something an
-   * earlier folder leaves behind stops the driver from mounting — the click on
-   * "Start the walkthrough" still lands, and `.driver-popover` still never
-   * appears.
-   *
-   * Not weakened and not deleted, because a guess at the mechanism is worth less
-   * than the fact that one exists. To settle it: bisect the folder order (run
-   * 15-onboarding after each other folder in turn) to find which one poisons it,
-   * then read whichever runner guard bites — `isStartingRef`, `launchedRef` or
-   * the route hop. The RULE itself is covered by unit tests; this is the
-   * end-to-end confirmation and is still owed.
+   * UNPROVEN. The runner used to leave a dropped start parked, so a second click changed no state;
+   * `tours.test.tsx` covers that. It is not known whether this is what fails here: the failure
+   * only showed in a full suite run, and the folder that poisons it was never found. Turn it on
+   * only after a full run is green, or the folder order has been bisected.
    */
   test.fixme('the same tour can be started twice', async ({ page }) => {
     await page.goto('/objects')

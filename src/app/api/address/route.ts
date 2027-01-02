@@ -1,6 +1,8 @@
 import { logger } from '@/lib/observability/logger'
 import { tripwire } from '@/lib/http/tripwire'
 import { checkSimpleRateLimit, getClientIp } from '@/lib/http/rate-limit'
+import { addressFetchTimeoutMs } from '@/lib/http/address-config'
+import { addressLimits } from '@/lib/http/rate-limit-config'
 import { NextRequest, NextResponse } from 'next/server'
 
 const AUTOCOMPLETE_URL =
@@ -8,12 +10,6 @@ const AUTOCOMPLETE_URL =
 const LOOKUP_URL = 'https://lookup.search.hereapi.com/v1/lookup'
 
 const WINDOW_SECONDS = 60
-/** Generous on purpose: keyed on IP, so one office NAT is one bucket and several people typing
- *  addresses at once must still fit. A script blows through it in seconds. */
-const PER_IP_PER_MINUTE = 300
-/** The per-IP limit slows ONE source; it does not bound the bill, because N sources cost N × the
- *  limit. This does. Sized well above any plausible real load so it only ever trips on abuse. */
-const GLOBAL_PER_MINUTE = 3000
 /** HERE ignores anything longer, and the value is forwarded verbatim. */
 const MAX_QUERY_LENGTH = 100
 
@@ -34,20 +30,18 @@ export async function GET(request: NextRequest) {
   const blocked = tripwire(request)
   if (blocked) return blocked
 
+  // Per IP: generous on purpose, one office NAT is one bucket. The global limit bounds the HERE
+  // bill, which N sources would otherwise multiply.
+  const limits = addressLimits()
   const ip = getClientIp(request)
   if (
-    !checkSimpleRateLimit('address', ip, PER_IP_PER_MINUTE, WINDOW_SECONDS)
-      .allowed
+    !checkSimpleRateLimit('address', ip, limits.perIp, WINDOW_SECONDS).allowed
   ) {
     return tooManyRequests()
   }
   if (
-    !checkSimpleRateLimit(
-      'address-global',
-      '*',
-      GLOBAL_PER_MINUTE,
-      WINDOW_SECONDS
-    ).allowed
+    !checkSimpleRateLimit('address-global', '*', limits.global, WINDOW_SECONDS)
+      .allowed
   ) {
     logger.warn('address_global_rate_limit', { ip })
     return tooManyRequests()
@@ -71,13 +65,14 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const signal = AbortSignal.timeout(addressFetchTimeoutMs())
     if (id) {
       const response = await fetch(
-        `${LOOKUP_URL}?id=${encodeURIComponent(id)}&apiKey=${apiKey}`
+        `${LOOKUP_URL}?id=${encodeURIComponent(id)}&apiKey=${apiKey}`,
+        { signal }
       )
-      // Checked here but not on the autocomplete path below: an error body would otherwise be
-      // returned as a successful lookup carrying no position, which the client cannot tell from an
-      // address HERE genuinely has no coordinates for.
+      // An error body would otherwise be returned as a successful lookup carrying no position,
+      // which the client cannot tell from an address HERE genuinely has no coordinates for.
       if (!response.ok) {
         throw new Error(`HERE lookup responded ${response.status}`)
       }
@@ -92,10 +87,15 @@ export async function GET(request: NextRequest) {
     }
 
     const response = await fetch(
-      `${AUTOCOMPLETE_URL}?q=${encodeURIComponent(query!)}&apiKey=${apiKey}`
+      `${AUTOCOMPLETE_URL}?q=${encodeURIComponent(query!)}&apiKey=${apiKey}`,
+      { signal }
     )
+    if (!response.ok) {
+      throw new Error(`HERE autocomplete responded ${response.status}`)
+    }
     const data = await response.json()
-    return NextResponse.json(data)
+    const items: HereSuggestion[] = Array.isArray(data?.items) ? data.items : []
+    return NextResponse.json({ items: items.map(narrowSuggestion) })
   } catch (error) {
     logger.error('HERE API error:', { err: error })
     return NextResponse.json(
@@ -103,6 +103,37 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     )
   }
+}
+
+interface HereSuggestion {
+  id?: string
+  title?: string
+  address?: Record<string, unknown>
+}
+
+const ADDRESS_FIELDS = [
+  'label',
+  'street',
+  'houseNumber',
+  'city',
+  'postalCode',
+  'countryCode',
+  'countryName',
+  'state',
+  'district',
+] as const
+
+/** Only what the address picker reads; the rest of HERE's answer stays on the server. */
+function narrowSuggestion(item: HereSuggestion) {
+  const address = item.address
+    ? Object.fromEntries(
+        ADDRESS_FIELDS.filter((key) => key in item.address!).map((key) => [
+          key,
+          item.address![key],
+        ])
+      )
+    : undefined
+  return { id: item.id, title: item.title, address }
 }
 
 function tooManyRequests(): NextResponse {

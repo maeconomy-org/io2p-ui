@@ -82,4 +82,16 @@ describe('checkSimpleRateLimit (fixed window)', () => {
     // …and so is the same client under a different scope.
     expect(checkSimpleRateLimit('other', a, 1, 60).allowed).toBe(true)
   })
+
+  it('keeps a scope intact while another scope is flooded with new keys', () => {
+    checkSimpleRateLimit('capped', '*', 2, 60)
+    checkSimpleRateLimit('capped', '*', 2, 60)
+    for (let i = 0; i < 25_000; i += 1) {
+      checkSimpleRateLimit('flooded', `spray-${i}`, 1, 60)
+    }
+    expect(checkSimpleRateLimit('capped', '*', 2, 60)).toEqual({
+      allowed: false,
+      current: 3,
+    })
+  })
 })

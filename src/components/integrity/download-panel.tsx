@@ -8,10 +8,19 @@ import {
   type IntegrityEntityKind,
   type ProofRequest,
 } from '@/hooks/api/integrity'
+import { iomStatus } from '@/lib/io2p-errors'
 import { logger } from '@/lib/observability/logger'
 import { Button } from '@/components/ui'
 
 import { ProofNotCheckpointed } from './download-proof'
+import { proofErrorKind } from './integrity-result'
+
+function downloadErrorKey(error: unknown) {
+  if (error instanceof ProofNotCheckpointed) return 'notCheckpointed'
+  // The node gives the proof of a replaced version only to people who may edit.
+  if (iomStatus(error) === 403) return 'replaced'
+  return proofErrorKind(error)
+}
 
 interface DownloadPanelProps {
   kind: IntegrityEntityKind
@@ -77,9 +86,7 @@ export function DownloadPanel({ kind, id, version }: DownloadPanelProps) {
           className="text-destructive"
           data-testid="integrity-download-error"
         >
-          {download.error instanceof ProofNotCheckpointed
-            ? t('notCheckpointed')
-            : t('error')}
+          {t(downloadErrorKey(download.error))}
         </p>
       )}
     </div>

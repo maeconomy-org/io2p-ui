@@ -252,8 +252,14 @@ export function PropertyReadView({
   allowViewToggle = true,
   siblingSource,
   heading,
+  visible,
 }: {
   properties: DraftProperty[]
+  /**
+   * While a search is active: the properties to show. Everything else here (totals, the quantity
+   * a rule multiplies by, formula inputs) still reads ALL of `properties`; only the cards change.
+   */
+  visible?: ReadonlySet<DraftProperty>
   /**
    * A section heading, for a sheet where the properties share a tab with other fields (a process's
    * Details). Edit mode shows the same heading above its list, so the section reads alike in both.
@@ -288,14 +294,16 @@ export function PropertyReadView({
   // the node happened to return and means nothing to a reader.
   const sortedProperties = useMemo(
     () =>
-      [...properties].sort((a, b) =>
-        resolvePropertyLabel(a.key, a.label, locale).localeCompare(
-          resolvePropertyLabel(b.key, b.label, locale),
-          locale,
-          { sensitivity: 'base', numeric: true }
-        )
-      ),
-    [properties, locale]
+      properties
+        .filter((p) => !visible || visible.has(p))
+        .sort((a, b) =>
+          resolvePropertyLabel(a.key, a.label, locale).localeCompare(
+            resolvePropertyLabel(b.key, b.label, locale),
+            locale,
+            { sensitivity: 'base', numeric: true }
+          )
+        ),
+    [properties, visible, locale]
   )
 
   // From the RAW map, not `liveRollups` below: an entry with nothing to show still names the key
@@ -359,7 +367,7 @@ export function PropertyReadView({
     [derivedValues]
   )
 
-  const rollupCards = useMemo(() => {
+  const allRollupCards = useMemo(() => {
     if (!liveRollups) return []
     // LIVE properties only. `liveValues` filters deleted VALUES, not a deleted PROPERTY —
     // whose values arrive unmarked — while the node sums live search entries. A deleted
@@ -475,6 +483,16 @@ export function PropertyReadView({
         )
     )
   }, [liveRollups, properties, withTrace, derivedValues])
+
+  // While searching, a total belongs to the property it totals: one whose property is not shown
+  // (or that has none) is not an answer to the search.
+  const rollupCards = useMemo(() => {
+    if (!visible) return allRollupCards
+    const shownKeys = new Set([...visible].map((p) => p.key.toLowerCase()))
+    return allRollupCards.filter(({ entry }) =>
+      shownKeys.has(entry.propertyKey)
+    )
+  }, [allRollupCards, visible])
 
   // Not `properties.length` — an object whose rules all cover keys it never authored has only
   // orphan rows, and testing the properties alone would discard exactly those.

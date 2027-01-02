@@ -28,6 +28,7 @@ export function ObjectBulkBar({
       canDelete={state.canDeleteSelection}
       canRestore={state.anySelectedDeleted}
       busy={state.isBusy}
+      unknownAccess={state.unknownAccessCount}
       onDelete={() => state.setConfirmBulkDelete(true)}
       onRestore={state.runBulkRestore}
       actions={[

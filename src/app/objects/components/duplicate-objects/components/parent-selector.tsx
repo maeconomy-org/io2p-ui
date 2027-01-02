@@ -23,6 +23,7 @@ import {
   CommandSeparator,
 } from '@/components/ui'
 import {
+  linkRefusalNotes,
   linkUnderRefusal,
   OwnerHint,
   type Permission,
@@ -217,7 +218,7 @@ export function ParentSelector({
     selectedParents.some((parent) => parent.uuid === object.uuid)
       ? null
       : linkUnderRefusal(object, userId)
-  const anyRefused = searchResults.some((object: any) => refusalOf(object))
+  const refusalNotes = linkRefusalNotes(searchResults.map(refusalOf))
 
   const handleSelectParent = (object: any) => {
     // Check if already selected
@@ -422,12 +423,12 @@ export function ParentSelector({
             </CommandList>
             {/* Outside the list on purpose: cmdk never focuses a disabled row, so a screen reader
                 would not reach the reason printed inside it. */}
-            {anyRefused && (
+            {refusalNotes.length > 0 && (
               <p
                 data-testid="parent-selector-view-only"
                 className="border-t px-3 py-2 text-xs text-muted-foreground"
               >
-                {t('objects.viewOnlyNotChoosable')}
+                {refusalNotes.map((note) => t(note)).join(' ')}
               </p>
             )}
           </Command>

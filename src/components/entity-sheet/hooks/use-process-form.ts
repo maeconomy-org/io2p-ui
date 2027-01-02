@@ -1,21 +1,24 @@
 'use client'
 
-import { useMemo } from 'react'
-import { useForm } from 'react-hook-form'
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { ProcessDTO } from 'io2p-client'
 
 import { useProcesses } from '@/hooks/api/entities'
-import { useOptionalUploadQueue } from '@/contexts/upload-queue-context'
 import { useIomClient } from '@/lib/io2p'
-import { iomStatus, saveErrorMessage } from '@/lib/io2p-errors'
-import { logger } from '@/lib/observability/logger'
 import {
-  type EntityDraft,
+  editErrorMessage,
+  iomStatus,
+  isWriteConflict,
+  saveErrorMessage,
+} from '@/lib/io2p-errors'
+import { logger } from '@/lib/observability/logger'
+import { queryKeys } from '@/lib/query-keys'
+import {
   findEmptyPropertyKey,
   findEmptyFlowPropertyKey,
-  hasPendingUploads,
   uploadTasksFrom,
   EMPTY_PROCESS_DRAFT,
   processToDraft,
@@ -27,8 +30,12 @@ import {
 } from '@/lib/entity'
 import { refuseLongDescription } from './refuse-long-description'
 import { refuseLongName } from './refuse-long-name'
+import { useLoadedForm } from './use-loaded-form'
+import { usePickedFiles } from './use-picked-files'
 
 export interface UseProcessFormOptions {
+  /** When the process was read, so a read that brings the same data still counts as one. */
+  readAt?: number
   onSaved?: (id: string) => void
 }
 
@@ -42,46 +49,31 @@ export interface UseProcessFormOptions {
  * process needs at least one input AND one output.
  */
 export function useProcessForm(
-  process?: ProcessDTO | null,
+  latest?: ProcessDTO | null,
   options: UseProcessFormOptions = {}
 ) {
-  const { onSaved } = options
+  const { readAt, onSaved } = options
   const t = useTranslations()
   const client = useIomClient()
-  const uploadQueue = useOptionalUploadQueue()
+  const queryClient = useQueryClient()
+  const pickedFiles = usePickedFiles()
 
-  const loadedKey = process ? `${process.id}:${process.currentVersion}` : 'new'
-
-  /**
-   * `values`, not a `reset` in an effect — the same ordering `useTemplateForm` documents.
-   *
-   * The row's Edit action opens the sheet in EDIT mode while the fetch is still in flight, so the
-   * Details inputs mount in the very commit the process arrives. A `reset` fired from an effect at
-   * that point drops every registered ref (`_fields = {}`), leaving Name blank and Description dead:
-   * typing dirtied nothing and Save never enabled. `values` resets with `keepFieldsRef`, so the
-   * mounted inputs keep their refs and take the loaded value.
-   *
-   * MEMOISED on `loadedKey`: `processToDraft` mints a new object every render, and `values` re-syncs
-   * whenever the reference changes — unmemoised it would wipe the draft on every keystroke.
-   *
-   * NO `resetOptions: { keepDirtyValues: true }`. It reads plausible and it silently breaks uploads:
-   * a pending pick sits in `files` as a local draft, so on the refetch that follows the upload RHF
-   * keeps that draft and drops the server's real file. The row never appears.
-   */
-  const values = useMemo(
-    () => (process ? processToDraft(process) : EMPTY_PROCESS_DRAFT),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [loadedKey]
-  )
-
-  const form = useForm<EntityDraft>({
-    defaultValues: values,
-    values,
+  const {
+    form,
+    loaded: process,
+    page,
+    hasNewerVersion,
+    markSaved,
+  } = useLoadedForm({
+    latest: latest ?? null,
+    readAt,
+    toDraft: (from) => (from ? processToDraft(from) : EMPTY_PROCESS_DRAFT),
   })
 
   const { useCreate, useUpdate } = useProcesses()
   const createMutation = useCreate()
   const updateMutation = useUpdate()
+  const [isWriting, setIsWriting] = useState(false)
 
   const submit = form.handleSubmit(async (draft) => {
     // Name lives on the Details tab, and Radix unmounts an inactive tab along with the field's
@@ -145,6 +137,8 @@ export function useProcessForm(
     }
 
     let committed: ProcessDTO
+    let wrote = !process
+    setIsWriting(true)
     try {
       if (process) {
         const body = buildUpdateProcessBody(process, draft)
@@ -154,8 +148,9 @@ export function useProcessForm(
             body,
             options: { ifMatch: process.currentVersion },
           })
+          wrote = true
         }
-        committed = hasPendingUploads(draft)
+        committed = pickedFiles.hasUnsent(draft)
           ? await client.processes.get(process.id)
           : process
       } else {
@@ -165,35 +160,51 @@ export function useProcessForm(
         committed = res as unknown as ProcessDTO
       }
     } catch (err) {
-      // Nothing was committed, so the draft is left exactly as the user had it — no reset, no
-      // onSaved, and no invalidation (which on a 412 would pull server truth over their edits).
+      // Nothing was committed, so the draft is left exactly as the user had it: no reset, no
+      // onSaved.
       logger.error('Process save failed', {
         processId: process?.id,
         status: iomStatus(err),
         err: err,
       })
-      const message = saveErrorMessage(err)
+      // The draft stays on its own version; Cancel then brings in the one read here.
+      if (process && isWriteConflict(err)) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.processes.detail(process.id),
+        })
+      }
+      const message = process ? editErrorMessage(err) : saveErrorMessage(err)
       toast.error(t(message.key, message.values))
       form.setError('root.save', {
         type: 'server',
         message: t(message.key, message.values),
       })
       return
+    } finally {
+      setIsWriting(false)
     }
 
     // Flow-scoped, so a file picked inside an input attaches to THAT flow rather than to the
     // process — io2p narrows the target with `flow: {direction, flowId}`.
-    const tasks = uploadTasksFrom(resolveProcessUploadTargets(committed, draft))
-    if (tasks.length > 0) uploadQueue?.enqueue(tasks)
+    const uploads = pickedFiles.send(
+      uploadTasksFrom(resolveProcessUploadTargets(committed, draft))
+    )
 
-    form.reset(form.getValues())
+    markSaved(draft, { sent: wrote || uploads })
     onSaved?.(committed.id)
   })
 
   return {
     form,
+    /** The process the form was loaded from: draw this one, not the newest answer. */
+    loaded: process,
+    page,
+    // While a save runs, the newer version is the one it just made.
+    hasNewerVersion: hasNewerVersion && !isWriting,
     submit,
     isEditing: !!process,
     isSubmitting: form.formState.isSubmitting,
+    /** The request is out: unlike `isSubmitting`, false while the form refuses its own fields. */
+    isWriting,
   }
 }

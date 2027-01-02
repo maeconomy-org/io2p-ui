@@ -10,6 +10,7 @@
 import type { ImportItemInput } from 'io2p-client'
 
 import { resolveKey } from '@/constants/property-dictionary'
+import { isAllowedExternalFileReference } from '@/lib/validations/external-file-reference'
 
 import type { ImportMessage } from './messages'
 
@@ -143,6 +144,8 @@ interface Draft {
   address: Record<string, string>
   properties: Map<string, { label: string; values: string[] }>
   files: { kind: 'reference'; label: string; reference: { url: string } }[]
+  /** Links the allow list refused; the object is not created while any is left. */
+  refusedLinks: { row: number; url: string }[]
 }
 
 function emptyDraft(
@@ -161,6 +164,7 @@ function emptyDraft(
     address: {},
     properties: new Map(),
     files: [],
+    refusedLinks: [],
   }
 }
 
@@ -169,7 +173,8 @@ function applyCell(
   draft: Draft,
   target: ColumnTarget,
   raw: unknown,
-  header: string
+  header: string,
+  sheetRow: number
 ): void {
   const text = cellText(raw)
   if (!text) return // absent, not empty — see cellText
@@ -192,6 +197,10 @@ function applyCell(
       return
     }
     case 'fileUrl': {
+      if (!isAllowedExternalFileReference(text)) {
+        draft.refusedLinks.push({ row: sheetRow, url: text })
+        return
+      }
       // A building's plan repeats on every one of its rows: without de-duping, a building built
       // from 40 rows carries the same link 40 times.
       if (!draft.files.some((f) => f.reference.url === text)) {
@@ -326,7 +335,13 @@ export function buildItems(
               segments.slice(0, depth + 1).join(PATH_SEP)
             )
             if (owner)
-              applyCell(owner, target, row[column], headers[column] ?? '')
+              applyCell(
+                owner,
+                target,
+                row[column],
+                headers[column] ?? '',
+                sheetRow
+              )
           }
           continue
         }
@@ -335,7 +350,7 @@ export function buildItems(
             ? deepest
             : (drafts.get(segments.slice(0, level + 1).join(PATH_SEP)) ??
               deepest)
-        applyCell(owner, target, row[column], headers[column] ?? '')
+        applyCell(owner, target, row[column], headers[column] ?? '', sheetRow)
       }
       return
     }
@@ -365,7 +380,7 @@ export function buildItems(
     const draft = emptyDraft(key, name, 0, parent || null, sheetRow)
     drafts.set(key, draft)
     for (const [column, target] of targets) {
-      applyCell(draft, target, row[column], headers[column] ?? '')
+      applyCell(draft, target, row[column], headers[column] ?? '', sheetRow)
     }
   })
 
@@ -379,6 +394,18 @@ export function buildItems(
   // O(n²) accepted: a row is recognised only once its parent is marked, so a sheet listing children
   // above their parents resolves one per scan. A children index would make it linear.
   const orphans = new Set<string>()
+  // A refused link drops its object, and the fixpoint below drops the objects under it.
+  for (const draft of drafts.values()) {
+    if (draft.refusedLinks.length === 0) continue
+    orphans.add(draft.tempId)
+    for (const { row, url } of draft.refusedLinks) {
+      problems.push({
+        row,
+        key: 'import.problem.fileUrlNotAllowed',
+        values: { url },
+      })
+    }
+  }
   for (let changed = true; changed;) {
     changed = false
     for (const draft of drafts.values()) {

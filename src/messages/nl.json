@@ -242,6 +242,7 @@
       "label": "Selectieacties",
       "selected": "{count} geselecteerd",
       "partial": "{label} {count} van {total}",
+      "unknownAccess": "{count, plural, one {1 item is overgeslagen: de toegang is nog niet bekend.} other {# items zijn overgeslagen: de toegang is nog niet bekend.}}",
       "deleteTitle": "Geselecteerde items verwijderen?",
       "deleteDescription": "Dit verwijdert {count} items. Ze kunnen daarna worden hersteld."
     },
@@ -306,6 +307,7 @@
     "welcome": "Welkom bij {acronym}",
     "subtitle": "{name} - {description}",
     "loading": "Laden",
+    "signOutFailed": "Afmelden is mislukt. U bent nog aangemeld. Probeer het opnieuw.",
     "needHelp": "Hulp nodig met authenticatie?",
     "mtls": "mTLS-authenticatie",
     "tagline": "Volg, beheer en optimaliseer bouwmaterialen gedurende hun levenscyclus",
@@ -490,6 +492,9 @@
       "unitUnverifiedPlainShort": "Geen eenheid: meegeteld in het totaal zonder eenheid.",
       "countedTwiceShort": "‘{quantity}’ wordt mogelijk twee keer geteld: een rollup-regel vermenigvuldigt er al mee.",
       "errorOnSave": "Er wordt geen getal opgeslagen: de waarde toont deze fout.",
+      "inputNotNumberBadge": "Een invoer van een formule in deze eigenschap is geen getal.",
+      "inputNotNumber": "‘{quantity}’ is nu geen getal. Deze formule kan niet worden berekend.",
+      "inputNotNumberWhy": "Deze formule leest ‘{quantity}’, en de waarde daarvan is nu tekst. Slaat u op, dan toont de waarde van deze formule een fout. Maak van ‘{quantity}’ weer een getal, of koppel een andere waarde.",
       "warning": {
         "handConversion": "De getallen in deze formule vermenigvuldigen het resultaat met {literal} of delen het door {literal}; dat lijkt een omrekening naar {unit}. De waarden die de formule leest staan al in standaardeenheden, dus dit schaalt het resultaat in plaats van het om te rekenen. {unit} is al de eenheid van het resultaat en rekent zelf om. Formules kunnen niet worden bewerkt: dupliceert u deze formule zonder die omrekening.",
         "handConversionConstant": "De constante die aan {name} is gekoppeld ({literal}), lijkt een omrekening naar {unit}. De waarden die de formule leest staan al in standaardeenheden, dus deze constante schaalt het resultaat in plaats van het om te rekenen. {unit} is al de eenheid van het resultaat en rekent zelf om. Formules kunnen niet worden bewerkt: dupliceert u deze formule zonder {name}.",
@@ -516,6 +521,7 @@
       "tabDetails": "Details",
       "tabParents": "Bovenliggend",
       "unsavedChanges": "{count} niet-opgeslagen wijziging{count, plural, one {} other {en}}",
+      "newerVersion": "Er is een nieuwere versie. U kunt deze wijzigingen daar niet op opslaan. Kopieer ze, kies Annuleren en maak ze opnieuw.",
       "discardConfirm": "Niet-opgeslagen wijzigingen weggooien?",
       "noProperties": "Geen eigenschappen",
       "tabRelations": "Relaties"
@@ -592,8 +598,16 @@
     "deleteConfirmDescriptionWithChildren": "Dit verwijdert \"{name}\" zacht, met {count, plural, one {# onderliggend object} other {# onderliggende objecten}}. Deze blijven actief en blijven werken, maar \"{name}\" verschijnt niet meer in lijsten en telt niet meer mee in totalen. U kunt het daarna herstellen.",
     "deleteConfirmDescriptionMoreThan": "Dit verwijdert \"{name}\" zacht, met meer dan {count, number} onderliggende objecten. Deze blijven actief en blijven werken, maar \"{name}\" verschijnt niet meer in lijsten en telt niet meer mee in totalen. U kunt het daarna herstellen.",
     "permissionDenied": "Toegang geweigerd. U heeft niet de vereiste rechten om deze actie uit te voeren.",
+    "find": {
+      "label": "Zoeken in dit object",
+      "placeholder": "Zoeken in dit object",
+      "count": "{shown} van {total} eigenschappen komen overeen.",
+      "none": "Geen eigenschap komt overeen."
+    },
     "needsWriteAccess": "Vereist schrijftoegang",
     "viewOnlyNotChoosable": "Objecten die u alleen kunt bekijken, kunt u niet kiezen.",
+    "accessUnknown": "Toegang nog niet bekend",
+    "accessUnknownNotChoosable": "Objecten met een onbekend toegangsniveau kunt u nog niet kiezen.",
     "qrCodeTitle": "QR-code voor {name}",
     "qrCodeDescription": "Scan deze code om de objectdetails te openen",
     "qrCodeDownloadPng": "Download PNG",
@@ -660,6 +674,7 @@
       "parentNotFound": "Bovenliggend object niet gevonden",
       "breadcrumbRoot": "Root",
       "addChild": "Kind toevoegen",
+      "addChildUnknown": "De toegang tot dit object is nog niet bekend, dus items eronder toevoegen wordt niet aangeboden.",
       "addChildUnavailable": "U kunt dit object bekijken, maar er geen items onder plaatsen.",
       "addChildWhyLabel": "Waarom kan ik hier niets toevoegen?",
       "addChildDeleted": "Dit object is verwijderd, dus er kan niets onder worden geplaatst. Herstel het eerst.",
@@ -791,6 +806,7 @@
     "itemsCountMoreThan": "{count, number}+ items",
     "saveError": {
       "conflict": "Dit is elders gewijzigd sinds u het opende. Kopieer uw wijzigingen, open het opnieuw en pas ze opnieuw toe.",
+      "newerVersion": "Er is een nieuwere versie. Die kan van iemand anders zijn, of van uw eigen upload. Kopieer uw wijzigingen, kies Annuleren en maak ze opnieuw.",
       "invalid": "Opslaan mislukt — {detail}",
       "notFound": "Dit bestaat niet meer, of u kunt het niet zien.",
       "propertyKeyRequired": "Geef elke eigenschap een naam voordat u opslaat.",
@@ -987,6 +1003,12 @@
     "noTemplatesAction": "Maak een template"
   },
   "formulas": {
+    "tryOut": {
+      "title": "Probeer het",
+      "hint": "Vul voorbeeldwaarden in om te zien wat de node uitrekent. Er wordt niets opgeslagen.",
+      "result": "Resultaat:",
+      "needNumbers": "Vul voor elke variabele een getal in om een resultaat te zien."
+    },
     "title": "Formules",
     "name": "Naam",
     "expression": "Expressie",
@@ -1514,6 +1536,7 @@
     },
     "familyLocked": "Een deling bevat óf objecten en processen, óf bibliotheekitems — niet allebei. Verwijder alles om te wisselen.",
     "needsShareAccess": "Vereist deeltoegang",
+    "accessUnknown": "Toegang nog niet bekend",
     "ownerOnlyShare": "Alleen de eigenaar kan dit delen",
     "libraryShareHint": "Bibliotheekitems kunnen alleen ter inzage worden gedeeld. Iedereen in deze deling krijgt leestoegang.",
     "memberCeilingHint": "U heeft op minstens één item {level}-toegang, dus mensen in deze deling krijgen hoogstens {level}.",
@@ -1633,6 +1656,7 @@
       "nameBlank": "Naam is leeg",
       "duplicateKey": "Dubbele sleutel \"{key}\"",
       "parentUnresolved": "Bovenliggend \"{parent}\" is geen rij in dit blad en geen object-id",
+      "fileUrlNotAllowed": "Bestandslink \"{url}\" is niet toegestaan — gebruik een openbaar https-adres",
       "parentDropped": "Bovenliggend \"{parent}\" is zelf geweigerd, dus deze rij kan ook niet worden aangemaakt"
     },
     "blocked": {
@@ -1904,6 +1928,7 @@
   "filterPanel": {
     "open": "Filter toevoegen",
     "title": "Filters toevoegen aan de zoekopdracht",
+    "loadFailed": "De filters konden niet laden. Controleer uw verbinding en probeer het opnieuw.",
     "number": "Getal",
     "numberKey": "Eigenschap",
     "numberFrom": "Van (minstens)",
@@ -1969,28 +1994,95 @@
     "status": {
       "pending": "In behandeling",
       "sealed": "Verzegeld",
-      "checkpointed": "Gecontroleerd"
+      "checkpointed": "Vastgelegd, niet gecontroleerd",
+      "verified": "Geverifieerd",
+      "failed": "Klopt niet"
     },
     "explain": {
       "pending": "Opgeslagen. Deze versie staat nog niet in het gebeurtenislogboek.",
       "sealed": "Deze versie staat in het gebeurtenislogboek. Ze wacht op het volgende controlepunt.",
-      "checkpointed": "Een controlepunt bewijst precies deze versie. Verifiëren controleert het bewijs in uw browser."
+      "checkpointed": "Deze versie is vastgelegd in een controlepunt. Ze is nog niet gecontroleerd. Kies Verifiëren om deze versie in uw browser te controleren."
     },
-    "proven": "Versie {version} is bewezen door controlepunt {checkpoint}.",
+    "recorded": "Versie {version} is vastgelegd in controlepunt {checkpoint}.",
     "verify": "Verifiëren",
     "result": {
-      "pinned": "Geverifieerd tegen controlepunt {checkpoint}. Dit is de eerste controle in deze browser, dus die vertrouwt dit controlepunt nu.",
-      "verified": "Geverifieerd tegen controlepunt {checkpoint}. Het komt overeen met of bouwt voort op het controlepunt dat deze browser vertrouwt.",
-      "statePending": "Het logboek van controlepunt {checkpoint} bouwt voort op het vertrouwde. De toestand is bewezen na het volgende controlepunt.",
-      "notCheckpointed": "Deze versie is gewijzigd sinds u ze opende. Open ze opnieuw en probeer het nog eens.",
-      "failed": "Verificatie mislukt ({reason}). Vertrouw deze gegevens niet.",
+      "mismatch": "De vastleggingen van deze node kloppen niet met elkaar, dus deze gegevens zijn niet te bewijzen. Vertrouw ze niet.",
+      "busy": "De node kan nu geen bewijs geven. Misschien schrijft hij een controlepunt. Probeer het over een paar seconden opnieuw.",
+      "verified": "Geverifieerd. De gegevens van versie {version} komen overeen met controlepunt {checkpoint}.",
+      "verifiedNotDraft": "De opgeslagen versie {version} komt overeen met controlepunt {checkpoint}. Uw niet-opgeslagen wijzigingen op deze pagina zijn niet gecontroleerd.",
+      "verifiedNotSave": "Versie {version} komt overeen met controlepunt {checkpoint}. Wat u het laatst hebt opgeslagen, is nog niet op deze pagina geladen en is niet gecontroleerd.",
+      "firstCheck": "Dit is de eerste controle van deze node in deze browser. De browser onthoudt dit controlepunt nu.",
+      "trustedAgain": "Deze browser is vergeten wat hij van deze node onthield. Hij onthoudt nu dit controlepunt.",
+      "sameCheckpoint": "Deze browser onthoudt hetzelfde controlepunt.",
+      "extends": "Het logboek bevat nog alles uit controlepunt {since}, dat deze browser onthoudt.",
+      "confirmed": "Uw eerdere controle bij controlepunt {confirmed} is nu bevestigd.",
+      "stateWaits": "Controlepunt {checkpoint} is nieuw. Een latere controle kan het bevestigen.",
+      "stillWaits": "De node heeft uw controle bij controlepunt {waits} nog niet bevestigd, en is nu {newer, plural, one {# controlepunt} other {# controlepunten}} verder. Dit kan gebeuren als de node het druk heeft. Blijft het zo, vraag het dan aan wie de node beheert.",
+      "rolledBack": "Deze browser onthoudt controlepunt {remembered} van deze node, maar de node toont nu het oudere controlepunt {shown}. Een deel van de geschiedenis is weg. Vertrouw deze gegevens niet.",
+      "otherCheckpoint": "Controlepunt {shown} van deze node is niet het controlepunt {shown} dat deze browser onthoudt. Vertrouw deze gegevens niet.",
+      "historyDiffers": "Controlepunt {shown} van deze node bouwt niet voort op controlepunt {remembered}, dat deze browser onthoudt. De geschiedenis van de node is veranderd. Vertrouw deze gegevens niet.",
+      "notCheckpointed": "Deze gegevens zijn gewijzigd nadat u ze opende. De nieuwste versie staat nog niet in een controlepunt.",
+      "newerVersion": "Deze gegevens zijn gewijzigd nadat u ze opende. U ziet versie {shown}, en het bewijs is voor versie {proven}.",
+      "olderVersion": "Deze pagina toont versie {shown}, maar het bewijs is voor de oudere versie {proven}. De versie op deze pagina is niet bewezen.",
+      "dataDiffers": "De gegevens op deze pagina zijn niet de gegevens in het bewijs. Vertrouw ze niet. Verschillend: {areas}.",
+      "finishEditing": "Sla uw wijzigingen eerst op of annuleer ze. Daarna kunt u de gegevens opnieuw laden.",
+      "notRemembered": "Maar deze browser kan het controlepunt niet onthouden, omdat de opslag vol of geblokkeerd is. Een latere controle vergelijkt met een ouder controlepunt, of met geen.",
+      "needsHttps": "De controle werkt alleen op een pagina met HTTPS. Er is niets gecontroleerd. Vraag het aan wie deze site beheert.",
+      "reloaded": "De gegevens zijn opnieuw geladen.",
+      "reloadFailed": "De gegevens konden niet opnieuw worden geladen. Probeer het opnieuw.",
+      "failed": {
+        "not-checkpointed": "De node gaf geen bewijs voor deze gegevens. Ze zijn niet geverifieerd.",
+        "malformed": "Het bewijs van de node is niet volledig of heeft een verkeerde vorm. Deze gegevens zijn niet geverifieerd.",
+        "wrong-entity": "De node stuurde het bewijs van iets anders. Deze gegevens zijn niet geverifieerd.",
+        "wrong-version": "De node stuurde het bewijs van een andere versie. Deze gegevens zijn niet geverifieerd.",
+        "view-mismatch": "De gegevens in het bewijs zijn niet de gegevens die zijn vastgelegd. Vertrouw ze niet.",
+        "record-mismatch": "De vastlegging in het bewijs is niet die in het controlepunt. Vertrouw deze gegevens niet.",
+        "event-hash-mismatch": "Een logboekregel in het bewijs is gewijzigd. Vertrouw deze gegevens niet.",
+        "proof-mismatch": "Het bewijs leidt niet naar het controlepunt. Vertrouw deze gegevens niet.",
+        "untrusted-checkpoint": "De node gaf twee verschillende antwoorden over één controlepunt. Vertrouw deze gegevens niet.",
+        "not-a-checkpoint": "De node stuurde een verkeerde logboekregel in plaats van een controlepunt. Vertrouw deze gegevens niet."
+      },
       "error": "Het bewijs kon niet worden geladen. Probeer het opnieuw."
+    },
+    "trustAgain": {
+      "ask": "Deze node opnieuw vertrouwen",
+      "warning": "Doe dit alleen als u weet waarom de geschiedenis is veranderd, bijvoorbeeld na het terugzetten van een back-up. Weet u het niet, vraag het dan aan wie de node beheert. Deze browser onthoudt controlepunt {remembered}, en de node toont nu controlepunt {shown}. De browser vergeet controlepunt {remembered} en begint opnieuw met wat de node nu toont.",
+      "cancel": "Annuleren",
+      "confirm": "Vergeten en de node vertrouwen"
+    },
+    "reload": "Gegevens opnieuw laden",
+    "area": {
+      "name": "naam",
+      "description": "beschrijving",
+      "address": "adres",
+      "parents": "bovenliggende objecten",
+      "cover": "omslagafbeelding",
+      "properties": "eigenschappen",
+      "files": "bestanden",
+      "inputs": "invoer",
+      "outputs": "uitvoer",
+      "history": "auteur, datums of verwijdering"
+    },
+    "notChecked": {
+      "title": "Wat Verifiëren niet controleert",
+      "draft": "Uw niet-opgeslagen wijzigingen",
+      "totals": "Totalen en aantallen",
+      "numbers": "Het getal en de eenheid die de node uit een ingevoerde waarde leest",
+      "results": "De eenheid van een berekende waarde, en waarschuwingen over een formule",
+      "names": "Namen van mensen, gekoppelde objecten, formules en constanten",
+      "files": "Voorbeelden en de inhoud van bestanden, en de naam, het type en de grootte van een bestand dat is toegevoegd voordat het logboek die bewaarde",
+      "hidden": "Een omslagafbeelding of een verwijderd onderdeel dat deze pagina niet toont",
+      "access": "Wie deze gegevens kan zien of bewerken",
+      "relations": "Lijsten van andere objecten en processen die deze gegevens gebruiken"
     },
     "download": {
       "state": "Bewijs downloaden",
       "event": "Gebeurtenisbewijs v{version}",
-      "note": "Voor een externe verificateur. Het bestand bevat de gegevens van deze entiteit, en het gebeurtenisbewijs ook de id's van de mensen die de wijziging maakten. Deel het alleen met iemand die die mag zien.",
+      "note": "Voor een externe verificateur. Het bestand bevat de gegevens van deze entiteit, en het gebeurtenisbewijs ook de id's van de mensen die de wijziging maakten. Een gebeurtenisbewijs blijft de gegevens van zijn versie tonen, ook nadat een latere wijziging die gegevens heeft vervangen. Deel het alleen met iemand die dit mag zien. De bestandsnaam toont met welke node u moet vergelijken.",
       "notCheckpointed": "Deze versie is gewijzigd sinds u ze opende. Open ze opnieuw en probeer het nog eens.",
+      "replaced": "Een nieuwere versie heeft deze vervangen. Alleen wie deze gegevens mag bewerken, kan het bewijs van een oudere versie downloaden.",
+      "mismatch": "De vastleggingen van deze node kloppen niet met elkaar, dus deze gegevens zijn niet te bewijzen. Vertrouw ze niet. Er is geen bewijs om te downloaden.",
+      "busy": "De node kan nu geen bewijs geven. Misschien schrijft hij een controlepunt. Probeer het over een paar seconden opnieuw.",
       "error": "Het bewijs kon niet worden gedownload. Probeer het opnieuw."
     }
   }

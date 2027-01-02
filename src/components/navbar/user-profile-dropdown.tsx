@@ -2,6 +2,7 @@
 
 import { Fragment, useState, useEffect } from 'react'
 import Link from 'next/link'
+import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import {
   LogOut,
@@ -224,7 +225,11 @@ export function UserProfileDropdown() {
         <DropdownMenuSeparator />
 
         <DropdownMenuItem
-          onClick={logout}
+          onClick={() =>
+            void logout().then((signedOut) => {
+              if (!signedOut) toast.error(t('auth.signOutFailed'))
+            })
+          }
           data-testid="nav-sign-out"
           className="text-red-600 dark:text-red-400 focus:text-red-600 dark:focus:text-red-400 focus:bg-red-50 dark:focus:bg-red-950/30 cursor-pointer hover:bg-red-50/50 dark:hover:bg-red-950/20 transition-colors"
         >

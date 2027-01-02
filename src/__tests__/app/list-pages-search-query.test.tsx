@@ -18,8 +18,9 @@ import {
 let parsed: ParsedSearch | null = null
 
 // Every page reads `useList` plus a few mutation hooks; any other hook answers as a mutation.
-const { useList, resource, entityTable } = vi.hoisted(() => {
+const { useList, usePrefetchDetail, resource, entityTable } = vi.hoisted(() => {
   const useList = vi.fn()
+  const usePrefetchDetail = vi.fn(() => vi.fn())
   const entityTable = vi.fn((_props: Record<string, unknown>) => null)
   const mutation = () => ({
     mutate: vi.fn(),
@@ -27,11 +28,22 @@ const { useList, resource, entityTable } = vi.hoisted(() => {
     isPending: false,
   })
   const resource = () =>
-    new Proxy({}, { get: (_, key) => (key === 'useList' ? useList : mutation) })
-  return { useList, resource, entityTable }
+    new Proxy(
+      {},
+      {
+        get: (_, key) =>
+          key === 'useList'
+            ? useList
+            : key === 'usePrefetchDetail'
+              ? usePrefetchDetail
+              : mutation,
+      }
+    )
+  return { useList, usePrefetchDetail, resource, entityTable }
 })
 
 vi.mock('@/hooks/api/entities', () => ({
+  PROCESS_DETAIL_READ: { enrichFiles: true, includeDeleted: true },
   useProcesses: resource,
   useTemplates: resource,
 }))
@@ -212,3 +224,14 @@ describe.each(PAGES)(
     })
   }
 )
+
+describe('processes page — hover prefetch', () => {
+  it('warms the detail with the options the sheet reads with', () => {
+    useList.mockReturnValue({ data: undefined, isFetching: false })
+    render(<ProcessesPage />)
+    expect(usePrefetchDetail).toHaveBeenCalledWith({
+      enrichFiles: true,
+      includeDeleted: true,
+    })
+  })
+})

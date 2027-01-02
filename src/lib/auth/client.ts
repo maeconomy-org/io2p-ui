@@ -45,7 +45,12 @@ let inFlight: Promise<string> | null = null
 export function clearCoreToken(): void {
   cachedToken = null
   inFlight = null
+  generation += 1
 }
+
+// A mint that was in the air when the identity switched resolves with the OLD account's token.
+// Without this it overwrote the new account's cache and every request 401'd for ~15 minutes.
+let generation = 0
 
 /**
  * Mint (or return the cached) short-lived JWT io2p-core expects as a Bearer token. The better-auth
@@ -81,6 +86,7 @@ export async function getCoreToken(opts?: {
 }
 
 async function mintCoreToken(now: number): Promise<string> {
+  const mintedIn = generation
   const base = getCachedConfig()?.authBaseUrl ?? ''
   // Named rather than left to fail silently: if the inline __IOM_CONFIG__ script is ever deferred,
   // moved out of <head> or CSP-blocked, `base` is '' and every mint posts to a same-origin path
@@ -108,9 +114,11 @@ async function mintCoreToken(now: number): Promise<string> {
     throw new Error('Token endpoint returned no token')
   }
 
-  cachedToken = {
-    token: data.token,
-    expMs: jwtExpMs(data.token) || now + 14 * 60_000,
+  if (mintedIn === generation) {
+    cachedToken = {
+      token: data.token,
+      expMs: jwtExpMs(data.token) || now + 14 * 60_000,
+    }
   }
   return data.token
 }

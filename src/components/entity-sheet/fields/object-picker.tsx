@@ -21,7 +21,11 @@ import {
 import { SEARCH_SIZE } from '@/constants'
 import { PickerListError } from '@/components/list-error'
 import { SearchHighlight, useShownSearch } from '@/components/search-highlight'
-import { linkUnderRefusal, OwnerHint } from '@/components/entity-list'
+import {
+  linkRefusalNotes,
+  linkUnderRefusal,
+  OwnerHint,
+} from '@/components/entity-list'
 import { useAuth } from '@/contexts'
 import { useObjects } from '@/hooks/api/entities'
 import { cn } from '@/lib/utils'
@@ -146,7 +150,7 @@ function ObjectPickerList({
   const objects = data?.data ?? []
   const refusalOf = (object: (typeof objects)[number]) =>
     requireLinkable ? linkUnderRefusal(object, userId) : null
-  const anyRefused = objects.some((object) => refusalOf(object))
+  const refusalNotes = linkRefusalNotes(objects.map(refusalOf))
 
   // The node filters server-side, so let Command show whatever came back.
   return (
@@ -198,12 +202,12 @@ function ObjectPickerList({
       </CommandList>
       {/* Outside the list on purpose: cmdk never focuses a disabled row, so a screen reader
           would not reach the reason printed inside it. */}
-      {anyRefused && (
+      {refusalNotes.length > 0 && (
         <p
           data-testid="object-picker-view-only"
           className="border-t px-3 py-2 text-xs text-muted-foreground"
         >
-          {t('objects.viewOnlyNotChoosable')}
+          {refusalNotes.map((note) => t(note)).join(' ')}
         </p>
       )}
       <CommandMore pages={[data]} capped />

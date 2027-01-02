@@ -1,31 +1,34 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { ObjectDTO } from 'io2p-client'
 
 import { useObjects } from '@/hooks/api/entities'
-import { useOptionalUploadQueue } from '@/contexts/upload-queue-context'
 import { useIomClient } from '@/lib/io2p'
 import {
+  editErrorMessage,
   iomStatus,
   isIdempotencyKeyReused,
+  isWriteConflict,
   saveErrorMessage,
 } from '@/lib/io2p-errors'
 import { logger } from '@/lib/observability/logger'
+import { queryKeys } from '@/lib/query-keys'
 import {
   type EntityDraft,
   dtoToDraft,
   findEmptyPropertyKey,
-  hasPendingUploads,
   buildUploadTasks,
   buildCreateObjectInput,
   buildUpdateObjectBody,
 } from '@/lib/entity'
 import { refuseLongDescription } from './refuse-long-description'
 import { refuseLongName } from './refuse-long-name'
+import { useLoadedForm } from './use-loaded-form'
+import { usePickedFiles } from './use-picked-files'
 
 const EMPTY_DRAFT: EntityDraft = {
   name: '',
@@ -36,6 +39,8 @@ const EMPTY_DRAFT: EntityDraft = {
 }
 
 export interface UseEntityFormOptions {
+  /** When the entity was read, so a read that brings the same data still counts as one. */
+  readAt?: number
   /** Parents to preset on a create draft (e.g. the "add child" flow). */
   defaultParentIds?: string[]
   /**
@@ -73,47 +78,31 @@ export interface UseEntityFormOptions {
  * handler would skip the post-save reset after a mere upload failure and pretend the save didn't happen.
  */
 export function useEntityForm(
-  entity?: ObjectDTO | null,
+  latest?: ObjectDTO | null,
   options: UseEntityFormOptions = {}
 ) {
-  const { defaultParentIds, resumeDraft, onSaved, onKeyReused } = options
+  const { readAt, defaultParentIds, resumeDraft, onSaved, onKeyReused } =
+    options
   const t = useTranslations()
   const client = useIomClient()
-  // Optional so the hook still renders outside the provider (tests, isolated usage).
-  const uploadQueue = useOptionalUploadQueue()
+  const queryClient = useQueryClient()
+  const pickedFiles = usePickedFiles()
 
   // A resumed draft already carries its own parents, so `defaultParentIds` must not overwrite them.
   const blankOrResumed = (): EntityDraft =>
     resumeDraft?.draft ?? { ...EMPTY_DRAFT, parentIds: defaultParentIds ?? [] }
 
-  // Reload the form whenever a different entity (or a newer version after save) arrives.
-  const loadedKey = entity
-    ? `${entity.id}:${entity.currentVersion}`
-    : `new:${resumeDraft?.id ?? ''}`
-
-  /**
-   * `values`, not a `reset` in an effect — the ordering `useTemplateForm` and `useProcessForm` both
-   * document. A sheet opened straight in edit mode mounts its inputs in the commit the entity
-   * arrives, and a reset fired from an effect there drops every registered ref, leaving the fields
-   * blank and unable to dirty.
-   *
-   * MEMOISED on `loadedKey`: `dtoToDraft` mints a new object every render, and `values` re-syncs
-   * whenever the reference changes — unmemoised it would wipe the draft on every keystroke.
-   *
-   * NO `resetOptions: { keepDirtyValues: true }`. It reads plausible and it silently breaks uploads:
-   * a pending pick sits in `files` as a local draft, so on the refetch that follows the upload RHF
-   * keeps that draft and drops the server's real file. The row never appears — FI7, FI10, FI13 and
-   * L18 all went red on exactly that.
-   */
-  const values = useMemo(
-    () => (entity ? dtoToDraft(entity) : blankOrResumed()),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [loadedKey]
-  )
-
-  const form = useForm<EntityDraft>({
-    defaultValues: values,
-    values,
+  const {
+    form,
+    loaded: entity,
+    page,
+    hasNewerVersion,
+    markSaved,
+  } = useLoadedForm({
+    latest: latest ?? null,
+    readAt,
+    toDraft: (from) => (from ? dtoToDraft(from) : blankOrResumed()),
+    blankKey: resumeDraft?.id,
   })
 
   const { useCreate, useUpdate } = useObjects()
@@ -123,23 +112,11 @@ export function useEntityForm(
   // first render, so a double click sends the same key twice.
   const [createKey, setCreateKey] = useState(() => crypto.randomUUID())
   const updateMutation = useUpdate()
-
-  /**
-   * Hand pending picks to the background queue, targeted against the committed object.
-   *
-   * Enqueued, NOT awaited: bytes can take minutes and the user shouldn't be held in a modal for
-   * them. Save means "the object is stored"; the files follow, visible in the upload center, and
-   * each one refetches the entity as it lands. That does mean Save can succeed while an upload
-   * later fails — which is why the queue surfaces per-file status and retry rather than a toast
-   * that vanishes.
-   */
-  const attachUploads = (committed: ObjectDTO, draft: EntityDraft) => {
-    const tasks = buildUploadTasks(committed, draft)
-    if (tasks.length > 0) uploadQueue?.enqueue(tasks)
-  }
+  const [isWriting, setIsWriting] = useState(false)
 
   const submit = form.handleSubmit(async (draft) => {
     let committed: ObjectDTO
+    let wrote = !entity
 
     /**
      * Repeated here even though the input carries the same rule: Name lives on the Details tab, and
@@ -171,6 +148,7 @@ export function useEntityForm(
       return
     }
 
+    setIsWriting(true)
     try {
       if (entity) {
         const body = buildUpdateObjectBody(entity, draft)
@@ -180,9 +158,10 @@ export function useEntityForm(
             body,
             options: { ifMatch: entity.currentVersion },
           })
+          wrote = true
         }
         // Uploads need the committed tree (new value/property ids) to resolve their targets.
-        committed = hasPendingUploads(draft)
+        committed = pickedFiles.hasUnsent(draft)
           ? await client.objects.get(entity.id)
           : entity
       } else {
@@ -195,15 +174,19 @@ export function useEntityForm(
       }
     } catch (err) {
       // The write failed, so nothing was committed. Keep the draft exactly as the user left it:
-      // no reset, no onSaved (which would close a create sheet), and deliberately NO cache
-      // invalidation — on a 412 that would pull server truth and the reload effect would discard
-      // the very edits the user still needs to re-apply. Returning (not rethrowing) is what stops
-      // RHF re-throwing into an unhandled rejection.
+      // no reset, and no onSaved (which would close a create sheet). Returning (not rethrowing) is
+      // what stops RHF re-throwing into an unhandled rejection.
       logger.error('Entity save failed', {
         entityId: entity?.id,
         status: iomStatus(err),
         err: err,
       })
+      // The draft stays on its own version; Cancel then brings in the one read here.
+      if (entity && isWriteConflict(err)) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.objects.detail(entity.id),
+        })
+      }
       if (isIdempotencyKeyReused(err)) {
         const key = onKeyReused?.()
           ? 'objects.saveError.mayHaveSavedDraftKept'
@@ -213,13 +196,15 @@ export function useEntityForm(
         form.setError('root.save', { type: 'server', message: t(key) })
         return
       }
-      const message = saveErrorMessage(err)
+      const message = entity ? editErrorMessage(err) : saveErrorMessage(err)
       toast.error(t(message.key, message.values))
       form.setError('root.save', {
         type: 'server',
         message: t(message.key, message.values),
       })
       return
+    } finally {
+      setIsWriting(false)
     }
 
     const knownParents = new Set((entity?.parents ?? []).map((p) => p.id))
@@ -227,21 +212,30 @@ export function useEntityForm(
       ? draft.parentIds.filter((id) => !knownParents.has(id))
       : []
 
-    attachUploads(committed, draft)
-    // Clear the dirty baseline so the tab dot / unsaved bar reset immediately. A body change bumps the
-    // version → the load effect re-syncs to the server truth (file ids/thumbnails); a file-only save
-    // (no version bump) has no reload, so this reset is what clears the dot.
-    form.reset(form.getValues())
+    // Enqueued, NOT awaited: bytes can take minutes and the user shouldn't be held in a modal for
+    // them. Save means "the object is stored"; the files follow, visible in the upload center, and
+    // each one refetches the entity as it lands. That does mean Save can succeed while an upload
+    // later fails — which is why the queue surfaces per-file status and retry rather than a toast
+    // that vanishes.
+    const uploads = pickedFiles.send(buildUploadTasks(committed, draft))
+    markSaved(draft, { sent: wrote || uploads })
     onSaved?.(committed.id, addedParents)
   })
 
   return {
     form,
+    /** The entity the form was loaded from: draw this one, not the newest answer. */
+    loaded: entity,
+    page,
+    // While a save runs, the newer version is the one it just made.
+    hasNewerVersion: hasNewerVersion && !isWriting,
     submit,
     isEditing: !!entity,
     // RHF holds this true for the WHOLE async handler, so it covers the post-save upload phase too —
     // the mutation flags alone go false while bytes are still going up.
     isSubmitting: form.formState.isSubmitting,
+    /** The request is out: unlike `isSubmitting`, false while the form refuses its own fields. */
+    isWriting,
     reset: () => form.reset(),
   }
 }

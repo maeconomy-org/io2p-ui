@@ -211,15 +211,13 @@ test.describe('02 - objects list / drafts', () => {
   }
 
   /**
-   * ⏸ DEFERRED — not root-caused. See `docs/e2e-docs/e2e-run-2026-08-31.md` "Still open" #2.
-   *
-   * Fails alone, so it is not state contention. Sign-out on its own is healthy — probed: it lands
-   * on `/` with the form rendered — so the break is in the SECOND account switch, where the page
-   * sits on `/objects` painting a signed-in navbar beside a 401. NOT the same bug as the locale
-   * reconcile above, though it has the same shape: the client did not react to something that
-   * changed underneath it.
+   * UNPROVEN. After the second account switch the page sat on `/objects` with a signed-in navbar
+   * beside a 401, and drafts themselves are keyed by user id. Fixed on the way, without proof that
+   * they are this cause: a core token minted during an account switch no longer lands in the new
+   * account's cache. Not ruled out: a sign-out the issuer refused, which `logout()` used to ignore.
+   * Turn it on only after one real run is green.
    */
-  test.fixme('D9: a draft does not follow you to another account', async ({
+  test.fixme('a draft does not follow you to another account', async ({
     page,
   }) => {
     const second = secondCredentials()

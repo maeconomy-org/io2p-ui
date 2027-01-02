@@ -162,14 +162,27 @@ export interface EntityDraft {
   outputs?: DraftFlow[]
 }
 
+/**
+ * Whether a form still holds the draft it submitted. A picked file compares by its `_localId`,
+ * because its bytes do not serialize.
+ */
+export function sameDraft(submitted: EntityDraft, held: EntityDraft): boolean {
+  return JSON.stringify(submitted) === JSON.stringify(held)
+}
+
 // A pending upload (blob, no id yet).
 function isPendingUpload(f: DraftFile): boolean {
   return !!f.blob && !f.id
 }
 
 // True if the draft carries any pending upload (so submit knows to run the post-save attach step).
-export function hasPendingUploads(draft: EntityDraft): boolean {
-  const any = (fs?: DraftFile[]) => (fs ?? []).some(isPendingUpload)
+// `sent` holds the `_localId` of picks that the upload queue already has.
+export function hasPendingUploads(
+  draft: EntityDraft,
+  sent?: ReadonlySet<string>
+): boolean {
+  const any = (fs?: DraftFile[]) =>
+    (fs ?? []).some((f) => isPendingUpload(f) && !sent?.has(f._localId))
   // A deleted branch attaches nothing (resolveUploadTargets skips it), so counting it here would
   // only buy a pointless re-fetch of the committed tree.
   const inProperties = (properties: DraftProperty[]) =>
@@ -685,7 +698,8 @@ export function uploadTasksFrom(
     const fileName = file.fileName ?? blob.name
     const contentType = file.contentType || blob.type || undefined
     return {
-      id: crypto.randomUUID(),
+      // The pick's own id, so a later save can tell which files the queue already has.
+      id: file._localId,
       fileName,
       size: blob.size,
       contentType,

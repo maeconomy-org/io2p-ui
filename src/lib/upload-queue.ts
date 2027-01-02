@@ -254,7 +254,9 @@ export class UploadQueue {
       const { file } = await this.client.files.upload(task.file, task.target, {
         signal,
         onProgress: ({ loaded, total }) => {
-          task.progress = total > 0 ? Math.round((loaded / total) * 100) : 0
+          const percent = total > 0 ? Math.round((loaded / total) * 100) : 0
+          if (percent === task.progress) return
+          task.progress = percent
           this.notify()
         },
       })

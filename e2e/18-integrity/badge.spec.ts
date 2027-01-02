@@ -19,6 +19,9 @@ import {
  */
 const CHECKPOINT_WAIT_MS = Number(process.env.E2E_CHECKPOINT_WAIT_MS || 360_000)
 
+/** The badge of a checkpointed version before anybody pressed Verify. */
+const RECORDED = 'Recorded, not checked'
+
 const NAME = `e2e-${Date.now()}-integrity`
 const PROCESS = `${NAME}-process`
 
@@ -34,10 +37,10 @@ async function openSheet(page: Page) {
 async function expectVerifyOnlyWhenCheckpointed(page: Page) {
   const badge = page.getByTestId('integrity-badge')
   await expect(badge).toHaveAccessibleName(
-    /^Integrity: (Pending|Sealed|Checkpointed)$/
+    /^Integrity: (Pending|Sealed|Recorded, not checked)$/
   )
   const checkpointed = (await badge.getAttribute('aria-label'))?.endsWith(
-    'Checkpointed'
+    RECORDED
   )
   await badge.click()
   await expect(page.getByTestId('integrity-verify')).toHaveCount(
@@ -67,7 +70,7 @@ async function waitForCheckpointed(page: Page): Promise<void> {
     await openSheet(page)
     const badge = page.getByTestId('integrity-badge')
     await expect(badge).toBeVisible()
-    if ((await badge.getAttribute('aria-label'))?.includes('Checkpointed')) {
+    if ((await badge.getAttribute('aria-label'))?.includes(RECORDED)) {
       return
     }
     await page.keyboard.press('Escape')
@@ -116,12 +119,13 @@ test.describe('18 - integrity badge', () => {
     await waitForCheckpointed(page)
 
     await expect(await verify(page)).toHaveText(
-      /^Verified against checkpoint \d+\. This is the first check in this browser/
+      /^Verified\. The data of version \d+ matches checkpoint \d+\..*This is the first check/
     )
 
     await openSheet(page)
+    // The worker may have written a checkpoint in between.
     await expect(await verify(page)).toHaveText(
-      /^Verified against checkpoint \d+\. It matches or extends/
+      /^Verified\..*(remembers the same checkpoint|The log still holds everything)/
     )
 
     await page.evaluate(() => {
@@ -132,12 +136,15 @@ test.describe('18 - integrity badge', () => {
       const pin = JSON.parse(localStorage.getItem(key) ?? '{}')
       localStorage.setItem(
         key,
-        JSON.stringify({ ...pin, logRoot: '0'.repeat(64) })
+        JSON.stringify({
+          ...pin,
+          log: { ...pin.log, logRoot: '0'.repeat(64) },
+        })
       )
     })
     await page.getByTestId('integrity-verify').click()
     await expect(page.getByTestId('integrity-result')).toHaveText(
-      /^Verification failed \(untrusted-checkpoint\)/
+      /^Checkpoint \d+ of this node .*Do not trust this data\.$/
     )
   })
   test('IB4: Download saves the state proof and the event proof as the node served them', async ({
@@ -148,14 +155,14 @@ test.describe('18 - integrity badge', () => {
     await page.getByTestId('integrity-badge').click()
 
     const state = await savedJson(page, 'integrity-download-state')
-    expect(state.name).toMatch(/^io2p-proof-[\w-]+-cp\d+\.json$/)
+    expect(state.name).toMatch(/^io2p-proof-[\w.-]+-cp\d+\.json$/)
     expect(state.body.status).toBe('checkpointed')
     expect(state.name).toContain(`-cp${state.body.checkpoint.n}.json`)
     expect(state.body).toHaveProperty('stateProof')
     expect(state.body).not.toHaveProperty('proof')
 
     const event = await savedJson(page, 'integrity-download-event')
-    expect(event.name).toMatch(/^io2p-event-proof-[\w-]+-v\d+-cp\d+\.json$/)
+    expect(event.name).toMatch(/^io2p-event-proof-[\w.-]+-v\d+-cp\d+\.json$/)
     expect(event.body.status).toBe('checkpointed')
     expect(event.name).toContain(`-v${event.body.event.version}-`)
     expect(event.body).toHaveProperty('proof')

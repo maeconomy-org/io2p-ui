@@ -101,19 +101,36 @@ export function canLinkUnder(permission?: Permission): boolean {
   return meets(permission, 'write')
 }
 
+export type LinkRefusal = 'objects.needsWriteAccess' | 'objects.accessUnknown'
+
 /**
  * Why a picker row cannot be chosen as a parent, as a message key — or null when it can.
  *
- * Every parent picker shows this one reason, so they read the same. The owner fallback in
- * `permissionOf` keeps the viewer's own rows choosable before the node's field arrives.
+ * Every parent picker shows this one reason, so they read the same. A row with no level that the
+ * viewer does not own is UNKNOWN (the node left `permission` off), not read-only: it is not offered
+ * until the level is known.
  */
 export function linkUnderRefusal(
   entity: { permission?: Permission; createdBy?: string },
   viewerId?: string
-): 'objects.needsWriteAccess' | null {
-  return canLinkUnder(permissionOf(entity, viewerId))
-    ? null
-    : 'objects.needsWriteAccess'
+): LinkRefusal | null {
+  const level = permissionOf(entity, viewerId)
+  if (!level) return 'objects.accessUnknown'
+  return canLinkUnder(level) ? null : 'objects.needsWriteAccess'
+}
+
+/** The note under a picker for the refusals in its rows: one line per kind of refusal. */
+export function linkRefusalNotes(
+  refusals: Array<LinkRefusal | null>
+): Array<'objects.viewOnlyNotChoosable' | 'objects.accessUnknownNotChoosable'> {
+  const notes: Array<
+    'objects.viewOnlyNotChoosable' | 'objects.accessUnknownNotChoosable'
+  > = []
+  if (refusals.includes('objects.needsWriteAccess'))
+    notes.push('objects.viewOnlyNotChoosable')
+  if (refusals.includes('objects.accessUnknown'))
+    notes.push('objects.accessUnknownNotChoosable')
+  return notes
 }
 
 /**
@@ -145,4 +162,27 @@ export function permissionWhenKnown(
   if (entity.permission) return entity.permission
   if (viewerLoading) return 'read'
   return permissionOf(entity, viewerId) ?? 'read'
+}
+
+/** True when nothing says what the viewer may do with the row: not the node, not ownership. */
+export function accessUnknown(
+  entity: { permission?: Permission; createdBy?: string },
+  viewerId: string | undefined
+): boolean {
+  return permissionOf(entity, viewerId) === undefined
+}
+
+/**
+ * The level an object or process SHEET decides its Edit and Delete on. Once there is an entity and
+ * a viewer, an unknown level is `read`. Before either exists it stays undefined, which the ladder
+ * reads as open: a create form has no entity, and a sheet opened straight into editing has none
+ * yet.
+ */
+export function sheetPermission(
+  entity: { permission?: Permission; createdBy?: string } | null | undefined,
+  viewerId: string | undefined
+): Permission | undefined {
+  if (!entity) return undefined
+  if (!viewerId) return entity.permission
+  return permissionWhenKnown(entity, viewerId, false)
 }

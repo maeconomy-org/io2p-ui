@@ -25,6 +25,9 @@ import { useIomClient } from '@/lib/io2p'
 
 const DEFAULT_STALE_TIME = 30_000
 
+/** What a detail read adds to its key. Other queries under that key, like totals, are not reads. */
+const DETAIL_SHAPES = ['withDeleted', 'thinFiles'] as const
+
 /** A full page at once is a hundred write transactions on the node in the same moment. */
 const BULK_CONCURRENCY = 4
 
@@ -177,7 +180,7 @@ export function createEntityHooks<
     id: string,
     options?: DetailReadOptions
   ) {
-    const shape: string[] = []
+    const shape: (typeof DETAIL_SHAPES)[number][] = []
     if (options?.includeDeleted) shape.push('withDeleted')
     if (options?.enrichFiles === false) shape.push('thinFiles')
 
@@ -228,8 +231,23 @@ export function createEntityHooks<
         options?: UpdateOptions
       }) => select(client).update(vars.id, vars.body, vars.options),
       onSuccess: (_data, vars) => {
-        qc.invalidateQueries({ queryKey: keys.detail(vars.id) })
+        const detail = keys.detail(vars.id)
         qc.invalidateQueries({ queryKey: keys.lists() })
+        qc.invalidateQueries({ queryKey: detail })
+        // Joins the read that the line above started, and returns it, so the update ends once the
+        // page has the new version: an edit made on the old one is refused as a conflict with the
+        // user's own save. A failed read does not fail the update.
+        return qc.refetchQueries(
+          {
+            queryKey: detail,
+            type: 'active',
+            predicate: ({ queryKey }) =>
+              queryKey
+                .slice(detail.length)
+                .every((part) => DETAIL_SHAPES.some((shape) => shape === part)),
+          },
+          { cancelRefetch: false }
+        )
       },
     })
   }

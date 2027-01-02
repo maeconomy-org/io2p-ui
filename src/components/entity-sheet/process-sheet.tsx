@@ -6,8 +6,9 @@ import { toast } from 'sonner'
 
 import { Badge, Label } from '@/components/ui'
 import { IntegrityBadge } from '@/components/integrity/integrity-badge'
-import { canDelete, canEdit } from '@/components/entity-list'
-import { useProcesses } from '@/hooks/api/entities'
+import { canDelete, canEdit, sheetPermission } from '@/components/entity-list'
+import { useAuth } from '@/contexts/auth-context'
+import { PROCESS_DETAIL_READ, useProcesses } from '@/hooks/api/entities'
 import type { EntityDraft } from '@/lib/entity'
 import { templatePresetToDraftProperties } from '@/lib/entity'
 import { anchor } from '@/constants'
@@ -47,19 +48,37 @@ export function ProcessSheet({
   initialEditing = false,
 }: ProcessSheetProps) {
   const t = useTranslations()
+  const { userId } = useAuth()
   const isCreate = !processId
 
   const processes = useProcesses()
-  const { data: process, isLoading } = processes.useGet(
-    processId ?? undefined,
-    { enrichFiles: true, includeDeleted: true }
-  )
-  const loading = !isCreate && (isLoading || !process)
+  const {
+    data: latest,
+    dataUpdatedAt,
+    isLoading,
+    refetch,
+  } = processes.useGet(processId ?? undefined, PROCESS_DETAIL_READ)
+  const loading = !isCreate && (isLoading || !latest)
 
   const [editing, setEditing] = useState(isCreate || initialEditing)
   const [template, setTemplate] = useState<TemplateChoice | null>(null)
+  const {
+    form,
+    loaded: process,
+    page,
+    hasNewerVersion,
+    submit,
+    isSubmitting,
+    isWriting,
+  } = useProcessForm(latest, {
+    readAt: dataUpdatedAt,
+    onSaved: () => {
+      setEditing(false)
+      if (isCreate) onOpenChange(false)
+    },
+  })
   const isDeleted = !!process?.deleted
-  const permission = process?.permission
+  const permission = sheetPermission(process, userId)
   const editable = canEdit(permission)
 
   // `initialEditing` comes from the row's Edit action, and it is applied before the fetch resolves —
@@ -75,13 +94,6 @@ export function ProcessSheet({
   const lifecycle = useEntityLifecycle(processes, 'Process', () =>
     setEditing(false)
   )
-
-  const { form, submit, isSubmitting } = useProcessForm(process, {
-    onSaved: () => {
-      setEditing(false)
-      if (isCreate) onOpenChange(false)
-    },
-  })
 
   const { dirtyFields, errors, isDirty } = form.formState
   const draft = form.watch()
@@ -282,10 +294,11 @@ export function ProcessSheet({
       status={
         process?.integrity && (
           <IntegrityBadge
-            key={process.currentVersion}
             kind="process"
-            id={process.id}
+            entity={process}
             integrity={process.integrity}
+            onReload={refetch}
+            page={page}
           />
         )
       }
@@ -294,6 +307,8 @@ export function ProcessSheet({
       isDirty={isDirty}
       dirtyCount={countDirtyLeaves(dirtyFields)}
       saveError={errors.root?.save?.message}
+      isWriting={isWriting}
+      hasNewerVersion={hasNewerVersion}
       onFiles={dropFiles}
       onSubmit={submit}
       tabs={tabs}

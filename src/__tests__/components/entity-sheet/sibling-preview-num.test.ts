@@ -4,7 +4,10 @@
 
 import { describe, it, expect } from 'vitest'
 
-import { collectSiblings } from '@/components/entity-sheet/fields/property-fields'
+import {
+  collectSiblings,
+  collectUnreadable,
+} from '@/components/entity-sheet/fields/property-fields'
 import type { EntityDraft } from '@/lib/entity'
 
 const property = (
@@ -24,6 +27,30 @@ const numFor = (
   collectSiblings(properties, undefined, 'en').find(
     (s) => s.propertyKey === key
   )?.num
+
+describe('collectUnreadable', () => {
+  it('lists a value whose text is not a number, by key, with its label', () => {
+    const properties = [
+      property('weight', { id: 'v-1', data: 'heavy' }),
+      property('width', { id: 'v-2', data: '10 t' }),
+      property('depth', { id: 'v-3', data: '' }),
+      property('height', { ref: 'r-4', data: 'n/a' }),
+    ]
+
+    expect(
+      Object.fromEntries(collectUnreadable(properties, undefined, 'en'))
+    ).toEqual({ 'v-1': 'Weight', 'r-4': 'Height' })
+  })
+
+  it('leaves out the value being written and deleted ones', () => {
+    const properties = [
+      property('weight', { id: 'v-1', data: 'heavy' }),
+      property('width', { id: 'v-2', data: 'wide', deleted: true }),
+    ]
+
+    expect(collectUnreadable(properties, 'v-1', 'en').size).toBe(0)
+  })
+})
 
 describe('collectSiblings', () => {
   it('reads a plain number typed under a count key as pcs, like the node stores it', () => {

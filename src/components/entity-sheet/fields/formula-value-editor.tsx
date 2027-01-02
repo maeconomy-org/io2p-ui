@@ -290,15 +290,34 @@ function resultNotes(
   return notes
 }
 
+/** One warning per input that now holds text. `labels` may carry holes for inputs that are fine. */
+export function unreadableInputNotes(
+  labels: ReadonlyArray<string | undefined>,
+  t: ReturnType<typeof useTranslations>
+): FormulaNote[] {
+  return labels
+    .filter((label): label is string => !!label)
+    .map((quantity): FormulaNote => ({
+      key: `input-not-number-${quantity}`,
+      testId: 'formula-input-not-number',
+      tone: 'warn',
+      text: t('objects.formulaEditor.inputNotNumber', { quantity }),
+      why: t('objects.formulaEditor.inputNotNumberWhy', { quantity }),
+    }))
+}
+
 // Variable binding for the chosen formula, and what the node says about it. Below the value row.
 export function FormulaBindings({
   calc,
   siblings,
+  unreadable,
   onChange,
   countedBy,
 }: {
   calc: CalcInput
   siblings: FormulaSibling[]
+  /** Values this formula could bind to that now hold text: key → label. */
+  unreadable?: ReadonlyMap<string, string>
   onChange: (calc: CalcInput) => void
   /**
    * The key a rollup rule multiplies this property's totals by (lower case) — passed only when
@@ -424,7 +443,16 @@ export function FormulaBindings({
         )
       : undefined
 
-  const notes = [...resultNotes(unchecked, countedTwice, t), ...warningNotes]
+  const notReadable = unreadableInputNotes(
+    calc.args.map((arg) => (arg.ref ? unreadable?.get(arg.ref) : undefined)),
+    t
+  )
+
+  const notes = [
+    ...notReadable,
+    ...resultNotes(unchecked, countedTwice, t),
+    ...warningNotes,
+  ]
   const errorLine = preview?.error && calcErrorText(preview.error.code, t)
   // No result figure: the value row shows what was stored. "Calculated on save" only when nothing
   // else is said, so a problem is not followed by a line that reads like an all-clear, and not

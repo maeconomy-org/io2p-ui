@@ -12,6 +12,7 @@ import { FilterMenu, deletedSection, scopeSection } from '@/components/filters'
 import {
   BulkActionBar,
   EntityTable,
+  accessUnknown,
   canDelete,
   canReshare,
   canViewGrants,
@@ -20,11 +21,12 @@ import {
   useEntityListActions,
   useEntityListFilters,
   useEntityListQuery,
+  usePageResetting,
 } from '@/components/entity-list'
 import { DeleteConfirmationDialog } from '@/components/dialogs'
 import { ViewSelector } from '@/components/view-selector'
 import { useShownSearch } from '@/components/search-highlight'
-import { useProcesses } from '@/hooks/api/entities'
+import { PROCESS_DETAIL_READ, useProcesses } from '@/hooks/api/entities'
 import { useAuth, useListSearch } from '@/contexts'
 import { SearchFilterNote } from '@/components/global-search/search-filter-note'
 import {
@@ -100,12 +102,17 @@ export default function ProcessesPage() {
   const searching = searchApplies(search)
   const { userId, authLoading } = useAuth()
 
-  const listQuery = useEntityListQuery({}, { resetPageOn: searchKey(search) })
+  const listQuery = useEntityListQuery(
+    {},
+    { resetPageOn: searchKey(search), pageInUrl: true }
+  )
   const setPage = listQuery.setPage
-  const filters = useEntityListFilters(useCallback(() => setPage(1), [setPage]))
+  const resetPage = useCallback(() => setPage(1), [setPage])
+  const filters = useEntityListFilters(resetPage)
+  const pickScope = usePageResetting(setScope, resetPage)
   const { useList, useRemove, useRestore, usePrefetchDetail } = useProcesses()
   // Warm the detail cache on hover so the sheet opens populated.
-  const prefetchDetail = usePrefetchDetail()
+  const prefetchDetail = usePrefetchDetail(PROCESS_DETAIL_READ)
   const removeMutation = useRemove()
   const restoreMutation = useRestore()
   const {
@@ -153,15 +160,22 @@ export default function ProcessesPage() {
     entityName: 'process',
     messages: PROCESS_MESSAGES,
     // Not `createdBy === userId`: that would also drop rows shared with the viewer at `admin`,
-    // who may delete them. Until the node sends `permission`, `permissionOf` resolves the owner
-    // and returns undefined otherwise, which the ladder reads as unrestricted.
-    canAct: (process) => canDelete(permissionOf(process, userId)),
+    // who may delete them. A row with no level that the viewer does not own is unknown and gets no
+    // action.
+    canAct: (process) => canDelete(permissionWhenKnown(process, userId, false)),
   })
 
   // Sharing is its own rung — `canAct` above filters at `admin` for the lifecycle verbs, and a
   // process shared at `share` may be re-granted without being deletable.
   const shareableProcesses = useMemo(
-    () => list.selectedRows.filter((p) => canReshare(permissionOf(p, userId))),
+    () =>
+      list.selectedRows.filter((p) =>
+        canReshare(permissionWhenKnown(p, userId, false))
+      ),
+    [list.selectedRows, userId]
+  )
+  const unknownAccessCount = useMemo(
+    () => list.selectedRows.filter((p) => accessUnknown(p, userId)).length,
     [list.selectedRows, userId]
   )
 
@@ -202,7 +216,7 @@ export default function ProcessesPage() {
               {isTable && (
                 <FilterMenu
                   sections={[
-                    scopeSection(t, scope, setScope, defaultScope),
+                    scopeSection(t, scope, pickScope, defaultScope),
                     deletedSection(
                       t,
                       filters.showDeleted,
@@ -290,6 +304,7 @@ export default function ProcessesPage() {
         canDelete={list.anyLive}
         canRestore={list.anyDeleted}
         busy={list.isBusy}
+        unknownAccess={unknownAccessCount}
         onDelete={() => list.setConfirmBulk(true)}
         onRestore={() => list.runBulk('restore')}
         actions={[

@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+vi.mock('@/contexts/auth-context', () => ({
+  useAuth: () => ({ userId: 'u1' }),
+}))
 vi.mock('next-intl', () => ({
   useLocale: () => 'en',
   // A day as YYYY-MM-DD in local time, so a test can name the day it picked.
@@ -93,6 +96,7 @@ describe('CommandCenter filter panel', () => {
   it('writes the filters into the search box on Apply, and moves focus there', async () => {
     const { user } = await setup({ initialQuery: 'beton' })
     await user.click(addFilter())
+    await screen.findByTestId('filter-panel')
     expect(addFilter()).toHaveAttribute('aria-expanded', 'true')
     await user.type(screen.getByLabelText('filterPanel.numberKey'), 'mass')
     await user.type(screen.getByLabelText('filterPanel.numberFrom'), '2')
@@ -107,6 +111,7 @@ describe('CommandCenter filter panel', () => {
   it('shows the error beside the field and applies nothing', async () => {
     const { user } = await setup()
     await user.click(addFilter())
+    await screen.findByTestId('filter-panel')
     await user.type(screen.getByLabelText('filterPanel.numberFrom'), '2')
     await user.click(screen.getByRole('button', { name: 'filterPanel.apply' }))
 
@@ -121,6 +126,7 @@ describe('CommandCenter filter panel', () => {
     const onSearch = vi.fn()
     const { user } = await setup({ initialQuery: 'beton', onSearch })
     await user.click(addFilter())
+    await screen.findByTestId('filter-panel')
     await user.type(screen.getByLabelText('filterPanel.numberKey'), 'mass')
     await user.type(screen.getByLabelText('filterPanel.numberFrom'), '2')
     await user.click(input())
@@ -137,6 +143,7 @@ describe('CommandCenter filter panel', () => {
     const onSearch = vi.fn()
     const { user, onOpenChange } = await setup({ onSearch })
     await user.click(addFilter())
+    await screen.findByTestId('filter-panel')
     await user.type(screen.getByLabelText('filterPanel.numberFrom'), '2')
     await user.click(input())
     await user.keyboard('beton{Enter}')
@@ -150,6 +157,7 @@ describe('CommandCenter filter panel', () => {
     const onSearch = vi.fn()
     const { user } = await setup({ onSearch })
     await user.click(addFilter())
+    await screen.findByTestId('filter-panel')
     await user.click(input())
     await user.keyboard('beton{Enter}')
 
@@ -159,6 +167,7 @@ describe('CommandCenter filter panel', () => {
   it('closes only the panel on Escape, then the dialog on a second one', async () => {
     const { user, onOpenChange } = await setup()
     await user.click(addFilter())
+    await screen.findByTestId('filter-panel')
     await user.click(screen.getByLabelText('filterPanel.numberKey'))
     await user.keyboard('{Escape}')
 
@@ -173,6 +182,7 @@ describe('CommandCenter filter panel', () => {
   it('closes only an open picker on Escape inside the panel', async () => {
     const { user, onOpenChange } = await setup()
     await user.click(addFilter())
+    await screen.findByTestId('filter-panel')
     await user.click(
       screen.getByRole('combobox', { name: 'filterPanel.createdBy' })
     )
@@ -189,6 +199,7 @@ describe('CommandCenter filter panel', () => {
   it('offers numbers, dates and folder for objects only', async () => {
     const { user } = await setup({ listType: 'processes' })
     await user.click(addFilter())
+    await screen.findByTestId('filter-panel')
     expect(screen.queryByLabelText('filterPanel.numberKey')).toBeNull()
     expect(screen.queryByText('filterPanel.folder')).toBeNull()
     expect(screen.getByLabelText('filterPanel.propertyKey')).toBeInTheDocument()
@@ -228,6 +239,7 @@ describe('CommandCenter filter panel', () => {
   it('keeps a filter typed while the panel is open', async () => {
     const { user } = await setup({ initialQuery: 'deleted:false' })
     await user.click(addFilter())
+    await screen.findByTestId('filter-panel')
     await user.clear(input())
     await user.type(input(), 'deleted:true mass>=5')
     await user.type(screen.getByLabelText('filterPanel.propertyKey'), 'a')
@@ -239,6 +251,7 @@ describe('CommandCenter filter panel', () => {
   it('replaces a kind the user edited in the panel', async () => {
     const { user } = await setup({ initialQuery: 'deleted:false beton' })
     await user.click(addFilter())
+    await screen.findByTestId('filter-panel')
     await user.click(
       screen.getByRole('combobox', { name: 'filterPanel.deleted' })
     )

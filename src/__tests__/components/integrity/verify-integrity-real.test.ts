@@ -6,6 +6,8 @@ import type {
   ConsistencyProofDTO,
   EntityProofDTO,
   EventProofDTO,
+  ObjectDTO,
+  ProcessDTO,
 } from 'io2p-client'
 
 import { checkIntegrity } from '@/components/integrity/verify-integrity'
@@ -18,11 +20,22 @@ const consistency = captured.consistency as unknown as ConsistencyProofDTO
 const checkpoint1 = captured.checkpoints['1']
 const checkpoint2 = captured.checkpoints['2']
 
-function run(proof: EntityProofDTO) {
+const PIN_KEY = 'io2p:checkpoint-pin:https://node'
+const pinStore = (url: string) =>
+  localPinStore(() => localStorage, url, 'https://ui.test')
+
+const shown = {
+  id: captured.objectId,
+  currentVersion: 4,
+  ...captured.objectProof.view,
+} as ObjectDTO
+
+function run(proof: EntityProofDTO, entity: ObjectDTO = shown) {
   return checkIntegrity({
-    entityId: captured.objectId,
+    kind: 'object',
+    shown: entity,
     verify,
-    pin: localPinStore(localStorage, 'https://node'),
+    pin: pinStore('https://node'),
     fetchProof: async () => proof,
     fetchConsistency: async () => consistency,
     // No later checkpoint covers checkpoint 1 in this capture: the node answers `sealed`.
@@ -34,27 +47,35 @@ function run(proof: EntityProofDTO) {
 describe('checkIntegrity with real proofs', () => {
   beforeEach(() => localStorage.clear())
 
-  it('pins checkpoint 2 on the first check, then verifies against it', async () => {
+  it('remembers checkpoint 2 on the first check, then verifies against it', async () => {
     expect(await run(objectProof)).toEqual({
       outcome: 'verified',
-      checkpoint: checkpoint2,
-      firstUse: true,
+      version: 4,
+      checkpoint: 2,
+      stateProven: false,
+      remembered: true,
     })
     expect(await run(objectProof)).toMatchObject({
       outcome: 'verified',
-      firstUse: false,
+      since: 2,
     })
   })
 
-  it('proves the log from a pin at checkpoint 1 and waits for the state root', async () => {
-    localPinStore(localStorage, 'https://node').write(checkpoint1)
+  it('goes on from the pin of an earlier release at checkpoint 1', async () => {
+    localStorage.setItem(PIN_KEY, JSON.stringify(checkpoint1))
     expect(await run(objectProof)).toEqual({
-      outcome: 'state-pending',
-      checkpoint: checkpoint2,
+      outcome: 'verified',
+      version: 4,
+      checkpoint: 2,
+      since: 1,
+      stateProven: false,
+      stillWaits: 1,
+      remembered: true,
     })
-    expect(localPinStore(localStorage, 'https://node').read()).toEqual(
-      checkpoint1
-    )
+    expect(pinStore('https://node').read()).toEqual({
+      log: checkpoint2,
+      state: { checkpoint: checkpoint1, proven: false },
+    })
   })
 
   it('fails on a view the node changed after the checkpoint', async () => {
@@ -66,17 +87,63 @@ describe('checkIntegrity with real proofs', () => {
       outcome: 'failed',
       reason: 'view-mismatch',
     })
-    expect(localPinStore(localStorage, 'https://node').read()).toBeUndefined()
+    expect(pinStore('https://node').read()).toBeUndefined()
+  })
+
+  it('names what the page shows but the good proof does not hold', async () => {
+    expect(await run(objectProof, { ...shown, name: 'Changed' })).toEqual({
+      outcome: 'data-differs',
+      areas: ['name'],
+    })
+  })
+
+  it('does not verify a version that the proof is not for', async () => {
+    expect(await run(objectProof, { ...shown, currentVersion: 3 })).toEqual({
+      outcome: 'other-version',
+      shown: 3,
+      proven: 4,
+    })
+  })
+
+  it('verifies a process, and a deleted object, as they are shown', async () => {
+    const check = (
+      kind: 'object' | 'process',
+      proof: typeof captured.processProof | typeof captured.deletedProof,
+      id: string
+    ) =>
+      checkIntegrity({
+        kind,
+        shown: { id, currentVersion: 3, ...proof.view } as
+          ObjectDTO | ProcessDTO,
+        verify,
+        pin: pinStore(`https://${id}`),
+        fetchProof: async () => proof as unknown as EntityProofDTO,
+        fetchConsistency: async () => consistency,
+        fetchCheckpointProof: async () =>
+          ({ status: 'sealed' }) as EventProofDTO,
+      })
+    const { processProof, processId, deletedProof, deletedId } = captured
+    expect(await check('process', processProof, processId)).toMatchObject({
+      outcome: 'verified',
+    })
+    expect(await check('object', deletedProof, deletedId)).toMatchObject({
+      outcome: 'verified',
+    })
+    expect(await check('object', processProof, processId)).toEqual({
+      outcome: 'failed',
+      reason: 'wrong-entity',
+    })
   })
 
   it('fails when a pinned checkpoint 1 is not a prefix of the log', async () => {
-    localPinStore(localStorage, 'https://node').write({
-      ...checkpoint1,
-      logRoot: checkpoint2.logRoot,
-    })
+    localStorage.setItem(
+      PIN_KEY,
+      JSON.stringify({ ...checkpoint1, logRoot: checkpoint2.logRoot })
+    )
     expect(await run(objectProof)).toEqual({
-      outcome: 'failed',
-      reason: 'untrusted-checkpoint',
+      outcome: 'history-differs',
+      remembered: 1,
+      shown: 2,
     })
   })
 })

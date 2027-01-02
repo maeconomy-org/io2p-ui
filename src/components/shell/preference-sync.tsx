@@ -15,6 +15,9 @@ import { useTheme } from '@/hooks/use-theme'
 import { usePreference } from '@/hooks/ui/use-preference'
 import { readCookie, writeCookie } from '@/lib/cookies'
 
+const LOCALE_REFRESH_ATTEMPTS = 3
+const LOCALE_REFRESH_RETRY_MS = 1500
+
 /**
  * Mirrors the render-critical preferences into a cookie the root layout reads.
  *
@@ -77,13 +80,31 @@ export function PreferenceSync() {
    * and that one has to be honoured in a tab already open.
    */
   const serverLocale = hints.locale
-  const refreshedForRef = useRef<string | undefined>(undefined)
+  const refreshedForRef = useRef<{ target: string; attempts: number }>(null)
 
+  // A refresh asked for while a navigation is still settling (the one right after a sign-in) can
+  // be dropped, and nothing re-renders to ask again. So ask a bounded number of times, until the
+  // page renders the account language.
   useEffect(() => {
     if (!settled || !serverLocale || serverLocale === locale) return
-    if (refreshedForRef.current === serverLocale) return
-    refreshedForRef.current = serverLocale
-    router.refresh()
+    if (refreshedForRef.current?.target !== serverLocale) {
+      refreshedForRef.current = { target: serverLocale, attempts: 0 }
+    }
+    const state = refreshedForRef.current
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    const ask = () => {
+      if (state.attempts >= LOCALE_REFRESH_ATTEMPTS) return
+      state.attempts += 1
+      router.refresh()
+      timer = setTimeout(ask, LOCALE_REFRESH_RETRY_MS)
+    }
+    if (state.attempts === 0) ask()
+    else if (state.attempts < LOCALE_REFRESH_ATTEMPTS) {
+      timer = setTimeout(ask, LOCALE_REFRESH_RETRY_MS)
+    }
+
+    return () => clearTimeout(timer)
   }, [settled, serverLocale, locale, router])
 
   // Existing users carry a theme and a locale this browser knows but the node

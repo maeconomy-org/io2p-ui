@@ -345,6 +345,41 @@ describe('how units work', () => {
 
 // A rule that multiplies this property's totals by a quantity, and a formula that reads the same
 // quantity, put it in the total twice. Known from the binding alone, before any answer.
+describe('an input that is no longer a number', () => {
+  const render2 = (unreadable?: ReadonlyMap<string, string>) =>
+    render(
+      <FormulaBindings
+        calc={bind('a', 'b')}
+        siblings={[TWO_TONNES[1]]}
+        unreadable={unreadable}
+        onChange={vi.fn()}
+      />
+    )
+
+  it('warns before the save and does not promise a calculation', () => {
+    render2(new Map([['v-a', 'Weight']]))
+
+    expect(
+      screen.getByTestId('formula-input-not-number').textContent
+    ).toContain('"quantity":"Weight"')
+    expect(
+      screen.queryByText('objects.formulaEditor.calculatedOnSave')
+    ).toBeNull()
+  })
+
+  it('says nothing when the bound value is not the unreadable one', () => {
+    render2(new Map([['v-z', 'Other']]))
+
+    expect(screen.queryByTestId('formula-input-not-number')).toBeNull()
+  })
+
+  it('says nothing when nothing is unreadable', () => {
+    render2()
+
+    expect(screen.queryByTestId('formula-input-not-number')).toBeNull()
+  })
+})
+
 describe('a quantity counted twice', () => {
   const withQuantity: FormulaSibling[] = [
     { key: 'v-a', propertyKey: 'Quantity', label: 'Aantal', num: 4 },

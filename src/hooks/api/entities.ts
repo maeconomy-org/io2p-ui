@@ -53,6 +53,12 @@ export const OBJECT_DETAIL_READ: DetailReadOptions = {
   includeDeleted: true,
 }
 
+/** How the process detail sheet reads; the hover prefetch must use the same options. */
+export const PROCESS_DETAIL_READ: DetailReadOptions = {
+  enrichFiles: true,
+  includeDeleted: true,
+}
+
 const OBJECT_STALE_TIME = 30_000
 
 const objectBase = createEntityHooks<

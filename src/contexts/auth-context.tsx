@@ -154,8 +154,6 @@ export function useAuth() {
   })
 
   const logout = async () => {
-    // Clear cached server state synchronously so the login screen can't flash
-    // the previous user's data, then sign out at the issuer.
     signingOut = true
     // `clear()` drops the DATA but leaves observers subscribed, so every mounted
     // query on the page refetches against the session being torn down. Cancelling
@@ -163,15 +161,26 @@ export function useAuth() {
     // there is nothing mounted to refetch — the `signingOut` guard only ever
     // covered `/me`, and each new protected query would need its own.
     await queryClient.cancelQueries()
+    // Ask the issuer BEFORE clearing anything. `signOut` reports a refusal (429, 5xx) in `error`
+    // and does not throw; after one the user is still signed in and the page must still have its
+    // user, its token and its data. Leaving anyway would land on `/` signed in.
+    let failure: unknown
+    try {
+      failure = (await authClient.signOut())?.error
+    } catch (err) {
+      failure = err
+    }
+    if (failure) {
+      logger.warn('logout_signout_failed', { err: failure })
+      signingOut = false
+      void queryClient.invalidateQueries()
+      return false
+    }
     clearCoreToken()
     queryClient.clear()
     clearPreferenceMirrors()
-    try {
-      await authClient.signOut()
-    } catch (err) {
-      logger.warn('logout_signout_failed', { err })
-    }
     window.location.assign('/')
+    return true
   }
 
   const handleEmailLogin = async (
@@ -291,6 +300,8 @@ export function AuthEffects() {
 
   const prevUserIdRef = useRef<string | undefined>(undefined)
   useEffect(() => {
+    // A session being read again reports no user for a moment; that is not a sign-out.
+    if (isPending) return
     const prev = prevUserIdRef.current
     if (prev && prev !== sessionUserId) {
       clearCoreToken()
@@ -299,6 +310,10 @@ export function AuthEffects() {
       // through `logout()`. Both are the shared-machine case: without this the
       // next person's first paint is the previous person's theme and views.
       clearPreferenceMirrors()
+      // Clearing the cache is not enough: open forms, search text, list rows kept by
+      // `keepPreviousData` and queued uploads of the first account live outside it. A new document
+      // is the one reset that leaves none of them behind, as `logout()` does.
+      window.location.assign('/')
     }
     prevUserIdRef.current = sessionUserId
     // The teardown is over the moment the session resolves to nobody. Leaving

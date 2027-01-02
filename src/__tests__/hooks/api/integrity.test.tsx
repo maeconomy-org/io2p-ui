@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import type { ObjectDTO } from 'io2p-client'
 
 const CP = { n: 4, treeSize: 50, logRoot: 'aa', stateRoot: 'bb' }
 
@@ -21,8 +22,11 @@ vi.mock('@/constants/client', () => ({
 vi.mock('io2p-client/verify', () => ({
   verifyEntityProof: vi.fn(async () => ({ ok: true, checkpoint: CP })),
   verifyConsistency: vi.fn(),
-  verifyCheckpointProof: vi.fn(),
-  sameCheckpoint: vi.fn(),
+  verifyCheckpointProof: vi.fn(async () => ({
+    ok: false,
+    reason: 'not-checkpointed',
+  })),
+  sameCheckpoint: vi.fn(() => true),
 }))
 
 const saveJsonFile = vi.fn()
@@ -32,6 +36,7 @@ vi.mock('@/components/integrity/download-proof', async (importOriginal) => ({
 }))
 
 import { ProofNotCheckpointed } from '@/components/integrity/download-proof'
+import { WebCryptoMissing } from '@/components/integrity/verify-integrity'
 import { useDownloadProof, useVerifyIntegrity } from '@/hooks/api/integrity'
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -43,13 +48,21 @@ function wrapper({ children }: { children: ReactNode }) {
   )
 }
 
+const shown = (over: object = {}) =>
+  ({ id: 'id-1', currentVersion: 3, name: 'Wall', ...over }) as ObjectDTO
+const proof = (entityType: 'object' | 'process') => ({
+  record: { entityType, version: 3 },
+  view: { name: 'Wall' },
+})
+
 async function runVerify(kind: 'object' | 'process') {
-  const { result } = renderHook(() => useVerifyIntegrity(kind, 'id-1'), {
+  const { result } = renderHook(() => useVerifyIntegrity(kind, shown()), {
     wrapper,
   })
-  act(() => result.current.mutate())
-  await waitFor(() => expect(result.current.isIdle).toBe(false))
-  await waitFor(() => expect(result.current.isPending).toBe(false))
+  act(() => result.current.run())
+  await waitFor(() =>
+    expect(result.current.check ?? result.current.error).toBeTruthy()
+  )
   return result
 }
 
@@ -58,29 +71,33 @@ describe('useVerifyIntegrity', () => {
     vi.clearAllMocks()
     localStorage.clear()
     config.current = { coreBaseUrl: 'https://node.test' }
-    client.objects.proof.mockResolvedValue({})
-    client.processes.proof.mockResolvedValue({})
+    client.objects.proof.mockResolvedValue(proof('object'))
+    client.processes.proof.mockResolvedValue(proof('process'))
   })
 
   it('proves an object and pins its checkpoint under the core origin', async () => {
     const result = await runVerify('object')
-    expect(result.current.data).toEqual({
+    expect(result.current.check).toEqual({
       outcome: 'verified',
-      checkpoint: CP,
-      firstUse: true,
+      version: 3,
+      checkpoint: 4,
+      stateProven: false,
+      remembered: true,
+      trustedAgain: false,
     })
-    expect(client.objects.proof).toHaveBeenCalledWith('id-1')
+    expect(client.objects.proof.mock.calls[0]?.[0]).toBe('id-1')
     expect(client.processes.proof).not.toHaveBeenCalled()
     expect(
       JSON.parse(
         localStorage.getItem('io2p:checkpoint-pin:https://node.test') ?? 'null'
       )
-    ).toEqual(CP)
+    ).toEqual({ log: CP, state: { checkpoint: CP, proven: false } })
+    expect(client.checkpoints.proof).toHaveBeenCalledWith(3, { checkpoint: 4 })
   })
 
   it('asks the process route for a process', async () => {
     await runVerify('process')
-    expect(client.processes.proof).toHaveBeenCalledWith('id-1')
+    expect(client.processes.proof.mock.calls[0]?.[0]).toBe('id-1')
     expect(client.objects.proof).not.toHaveBeenCalled()
   })
 
@@ -97,19 +114,80 @@ describe('useVerifyIntegrity', () => {
     client.objects.proof.mockReturnValue(
       new Promise((resolve) => (answer = resolve))
     )
-    const { result } = renderHook(() => useVerifyIntegrity('object', 'id-1'), {
+    const { result } = renderHook(() => useVerifyIntegrity('object', shown()), {
       wrapper,
     })
-    act(() => result.current.mutate())
+    act(() => result.current.run())
     await waitFor(() => expect(result.current.isPending).toBe(true))
-    await act(async () => answer({}))
-    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    await act(async () => answer(proof('object')))
+    await waitFor(() => expect(result.current.check).toBeDefined())
+    expect(result.current.isPending).toBe(false)
+  })
+
+  it('forgets the remembered checkpoint only when asked to trust again', async () => {
+    const newer = { ...CP, n: 9 }
+    const key = 'io2p:checkpoint-pin:https://node.test'
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        log: newer,
+        state: { checkpoint: newer, proven: true },
+      })
+    )
+    const { result } = renderHook(() => useVerifyIntegrity('object', shown()), {
+      wrapper,
+    })
+    act(() => result.current.run({ trustAgain: true }))
+    await waitFor(() => expect(result.current.check).toBeDefined())
+    expect(JSON.parse(localStorage.getItem(key) ?? 'null').log).toEqual(CP)
+  })
+
+  it('keeps the result for the same data and drops it when the data changes', async () => {
+    const { result, rerender } = renderHook(
+      ({ entity }) => useVerifyIntegrity('object', entity),
+      { wrapper, initialProps: { entity: shown() } }
+    )
+    act(() => result.current.run())
+    await waitFor(() => expect(result.current.check).toBeDefined())
+    rerender({ entity: shown() })
+    expect(result.current.check).toBeDefined()
+    rerender({ entity: shown({ name: 'Other' }) })
+    expect(result.current.check).toBeUndefined()
+    expect(result.current.error).toBeNull()
+  })
+
+  it('drops a check that is in flight when the data changes', async () => {
+    let answer: (value: object) => void = () => {}
+    client.objects.proof.mockReturnValue(
+      new Promise((resolve) => (answer = resolve))
+    )
+    const { result, rerender } = renderHook(
+      ({ entity }) => useVerifyIntegrity('object', entity),
+      { wrapper, initialProps: { entity: shown() } }
+    )
+    act(() => result.current.run())
+    await waitFor(() => expect(result.current.isPending).toBe(true))
+    rerender({ entity: shown({ currentVersion: 4 }) })
+    expect(result.current.isPending).toBe(false)
+    await act(async () => answer(proof('object')))
+    expect(result.current.check).toBeUndefined()
+  })
+
+  it('asks the node for nothing when the browser has no Web Crypto', async () => {
+    vi.stubGlobal('crypto', {})
+    try {
+      const result = await runVerify('object')
+      expect(result.current.error).toBeInstanceOf(WebCryptoMissing)
+      expect(client.objects.proof).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('reports a failed fetch as an error and pins nothing', async () => {
     client.objects.proof.mockRejectedValue(new Error('503'))
     const result = await runVerify('object')
-    expect(result.current.isError).toBe(true)
+    expect(result.current.error).toEqual(new Error('503'))
     expect(localStorage.length).toBe(0)
   })
 })
@@ -134,10 +212,10 @@ describe('useDownloadProof', () => {
     const proof = { status: 'checkpointed', checkpoint: CP, view: { a: 1 } }
     client.objects.proof.mockResolvedValue(proof)
     const result = await runDownload('object', { kind: 'state' })
-    expect(client.objects.proof).toHaveBeenCalledWith('id-1')
-    expect(result.current.data).toBe('io2p-proof-id-1-cp4.json')
+    expect(client.objects.proof.mock.calls[0]?.[0]).toBe('id-1')
+    expect(result.current.data).toBe('io2p-proof-node.test-id-1-cp4.json')
     const [name, text] = saveJsonFile.mock.calls[0] as [string, string]
-    expect(name).toBe('io2p-proof-id-1-cp4.json')
+    expect(name).toBe('io2p-proof-node.test-id-1-cp4.json')
     expect(JSON.parse(text)).toEqual(proof)
   })
 
@@ -151,7 +229,7 @@ describe('useDownloadProof', () => {
     expect(client.processes.versionProof).toHaveBeenCalledWith('id-1', 3)
     expect(client.objects.versionProof).not.toHaveBeenCalled()
     expect(saveJsonFile.mock.calls[0]?.[0]).toBe(
-      'io2p-event-proof-id-1-v3-cp4.json'
+      'io2p-event-proof-node.test-id-1-v3-cp4.json'
     )
   })
 

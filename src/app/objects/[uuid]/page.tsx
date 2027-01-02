@@ -14,7 +14,8 @@ import { useObjects } from '@/hooks/api/entities'
 import { useColumnVisibility } from '@/hooks/ui/use-column-visibility'
 import { usePreference } from '@/hooks/ui/use-preference'
 import { Badge, ConceptHint, SplitButton } from '@/components/ui'
-import { canLinkUnder } from '@/components/entity-list'
+import { linkUnderRefusal } from '@/components/entity-list'
+import { useAuth } from '@/contexts/auth-context'
 import { FilterMenu, deletedSection } from '@/components/filters'
 import { ObjectBreadcrumb } from '../components/object-breadcrumb'
 import { ViewSelector } from '@/components/view-selector'
@@ -47,6 +48,7 @@ const DuplicateObjectsSheet = dynamic(
 
 export default function ObjectChildrenPage() {
   const t = useTranslations()
+  const { userId } = useAuth()
   const params = useParams()
   const router = useRouter()
   const parentUuid = params.uuid as string
@@ -120,11 +122,15 @@ export default function ObjectChildrenPage() {
   }
 
   // A deleted object takes no children at any level (422); below write the node refuses with 403.
+  // A level the node did not send is unknown, not open: the picker's own rule decides.
+  const refusal = linkUnderRefusal(parentObject, userId)
   const addChildBlocked = parentObject.deleted
     ? 'objects.childrenPage.addChildDeleted'
-    : canLinkUnder(parentObject.permission)
-      ? null
-      : 'objects.childrenPage.addChildUnavailable'
+    : refusal === 'objects.accessUnknown'
+      ? 'objects.childrenPage.addChildUnknown'
+      : refusal
+        ? 'objects.childrenPage.addChildUnavailable'
+        : null
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -224,11 +230,6 @@ export default function ObjectChildrenPage() {
                   >
                     {t(addChildBlocked)}
                   </ConceptHint>
-                  {/* ConceptHint's hover card is never announced, and here it holds the ONLY
-                      reason, so screen readers get the sentence as page text too. */}
-                  <span className="sr-only" data-testid="page-add-child-reason">
-                    {t(addChildBlocked)}
-                  </span>
                 </>
               )}
             </div>

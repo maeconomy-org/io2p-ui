@@ -238,7 +238,7 @@ export function ProcessFlowView({
             <ContentSkeleton />
           ) : error ? (
             <EmptyState
-              icon={<AlertTriangle className="h-10 w-10 text-destructive/60" />}
+              icon={<AlertTriangle className="h-10 w-10 text-destructive" />}
               title={t('processes.flowView.error')}
             />
           ) : graph.links.length === 0 ? (

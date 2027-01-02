@@ -14,6 +14,7 @@ const createMutate = vi.fn()
 vi.mock('@/hooks/api/leaves', () => ({
   useFormulas: () => ({
     useCreate: () => ({ mutateAsync: createMutate, isPending: false }),
+    usePreview: () => ({ data: undefined }),
   }),
   useConstants: () => ({
     useList: () => ({

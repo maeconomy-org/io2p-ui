@@ -123,6 +123,52 @@ describe('useAuth', () => {
     expect(mockAssign).toHaveBeenCalledWith('/')
   })
 
+  it('does not leave when the issuer refuses the sign-out, and says so', async () => {
+    sessionState = { data: { user: { id: 'issuer-1' } }, isPending: false }
+    mockSignOut.mockResolvedValueOnce({ error: { status: 429 } })
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    const signedOut = await result.current.logout()
+
+    expect(signedOut).toBe(false)
+    expect(mockAssign).not.toHaveBeenCalled()
+  })
+
+  it('keeps the token and the cached data when the sign-out is refused', async () => {
+    sessionState = { data: { user: { id: 'issuer-1' } }, isPending: false }
+    queryClient.setQueryData(['kept'], 'still here')
+    mockSignOut.mockResolvedValueOnce({ error: { status: 503 } })
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    await result.current.logout()
+
+    expect(mockClearCoreToken).not.toHaveBeenCalled()
+    expect(queryClient.getQueryData(['kept'])).toBe('still here')
+  })
+
+  it('clears the token and the cache only after the sign-out went through', async () => {
+    sessionState = { data: { user: { id: 'issuer-1' } }, isPending: false }
+    queryClient.setQueryData(['kept'], 'gone soon')
+    mockSignOut.mockResolvedValueOnce({ data: {}, error: null })
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    await result.current.logout()
+
+    expect(mockClearCoreToken).toHaveBeenCalled()
+    expect(queryClient.getQueryData(['kept'])).toBeUndefined()
+    expect(mockSignOut.mock.invocationCallOrder[0]).toBeLessThan(
+      mockClearCoreToken.mock.invocationCallOrder[0]
+    )
+  })
+
+  it('reports a sign-out that went through', async () => {
+    sessionState = { data: { user: { id: 'issuer-1' } }, isPending: false }
+    mockSignOut.mockResolvedValueOnce({ data: { success: true }, error: null })
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    expect(await result.current.logout()).toBe(true)
+  })
+
   it('logout cancels in-flight queries before dropping the token', async () => {
     sessionState = { data: { user: { id: 'issuer-1' } }, isPending: false }
     const { result } = renderHook(() => useAuth(), { wrapper })
@@ -248,6 +294,75 @@ describe('useAuth — handleAuth (certificate sign-in)', () => {
     const res = await result.current.handleAuth()
 
     expect(res).toEqual({ success: false, errorKey: 'auth.errors.authFailed' })
+  })
+})
+
+describe('AuthEffects when the signed-in user changes', () => {
+  const as = (id?: string, isPending = false) => {
+    sessionState = {
+      data: id ? { user: { id } } : null,
+      isPending,
+    }
+  }
+
+  it('loads a new document when one user is replaced by another', () => {
+    mockPathname = '/objects'
+    as('a')
+    const { rerender } = render(<AuthEffects />, { wrapper })
+    expect(mockAssign).not.toHaveBeenCalled()
+
+    as('b')
+    rerender(<AuthEffects />)
+
+    expect(mockAssign).toHaveBeenCalledWith('/')
+    expect(mockClearCoreToken).toHaveBeenCalled()
+  })
+
+  it('loads a new document when the session ends', () => {
+    mockPathname = '/objects'
+    as('a')
+    const { rerender } = render(<AuthEffects />, { wrapper })
+
+    as(undefined)
+    rerender(<AuthEffects />)
+
+    expect(mockAssign).toHaveBeenCalledWith('/')
+  })
+
+  it('does nothing for the same user across renders', () => {
+    mockPathname = '/objects'
+    as('a')
+    const { rerender } = render(<AuthEffects />, { wrapper })
+
+    as('a')
+    rerender(<AuthEffects />)
+
+    expect(mockAssign).not.toHaveBeenCalled()
+    expect(mockClearCoreToken).not.toHaveBeenCalled()
+  })
+
+  it('does nothing while the session is only being read again', () => {
+    mockPathname = '/objects'
+    as('a')
+    const { rerender } = render(<AuthEffects />, { wrapper })
+
+    as(undefined, true)
+    rerender(<AuthEffects />)
+    as('a')
+    rerender(<AuthEffects />)
+
+    expect(mockAssign).not.toHaveBeenCalled()
+  })
+
+  it('does not reload for a first sign-in', () => {
+    mockPathname = '/'
+    as(undefined)
+    const { rerender } = render(<AuthEffects />, { wrapper })
+
+    as('a')
+    rerender(<AuthEffects />)
+
+    expect(mockAssign).not.toHaveBeenCalled()
   })
 })
 

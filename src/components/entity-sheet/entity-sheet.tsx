@@ -7,7 +7,12 @@ import { toast } from 'sonner'
 
 import { Badge, Label } from '@/components/ui'
 import { IntegrityBadge } from '@/components/integrity/integrity-badge'
-import { canDelete, canEdit, canMove } from '@/components/entity-list'
+import {
+  canDelete,
+  canEdit,
+  canMove,
+  sheetPermission,
+} from '@/components/entity-list'
 import { useAuth } from '@/contexts/auth-context'
 import { OBJECT_DETAIL_READ, useObjects } from '@/hooks/api/entities'
 import { useRollupRules } from '@/hooks/api/rollup-rules'
@@ -31,7 +36,7 @@ import {
   MetadataFields,
   ObjectFilesField,
   ParentsField,
-  PropertyFields,
+  ObjectProperties,
   ReadOnlyField,
   RelationsField,
 } from './fields'
@@ -69,21 +74,16 @@ export function EntitySheet({
   const objects = useObjects()
   const { userId } = useAuth()
   // OBJECT_DETAIL_READ, not a literal: the hover prefetch keys on these exact options.
-  const { data: entity, isLoading } = objects.useGet(
-    entityId ?? undefined,
-    OBJECT_DETAIL_READ
-  )
-  const loading = !isCreate && (isLoading || !entity)
+  const {
+    data: latest,
+    dataUpdatedAt,
+    isLoading,
+    refetch,
+  } = objects.useGet(entityId ?? undefined, OBJECT_DETAIL_READ)
+  const loading = !isCreate && (isLoading || !latest)
 
   const [editing, setEditing] = useState(isCreate)
 
-  // A soft-deleted object is shown, not hidden — but it can't be edited until it's restored.
-  const isDeleted = !!entity?.deleted
-  // The node's own verdict, so a viewer shared at `write` keeps Edit while one shared at `read`
-  // loses it — an ownership test would get the first of those wrong. Absent on a create, and on a
-  // node predating the field, where the ladder reads it as unrestricted.
-  const permission = entity?.permission
-  const editable = canEdit(permission)
   const lifecycle = useEntityLifecycle(objects, 'Object', () =>
     setEditing(false)
   )
@@ -97,7 +97,16 @@ export function EntitySheet({
   }, [isCreate, draftId, getDraft])
 
   const sheetDraft = useSheetDraft(drafts, draftId)
-  const { form, submit, isSubmitting } = useEntityForm(entity, {
+  const {
+    form,
+    loaded: entity,
+    page,
+    hasNewerVersion,
+    submit,
+    isSubmitting,
+    isWriting,
+  } = useEntityForm(latest, {
+    readAt: dataUpdatedAt,
     defaultParentIds,
     resumeDraft,
     onSaved: (_id, addedParents) => {
@@ -110,6 +119,14 @@ export function EntitySheet({
     },
     onKeyReused: () => writeDraft(),
   })
+
+  // A soft-deleted object is shown, not hidden — but it can't be edited until it's restored.
+  const isDeleted = !!entity?.deleted
+  // The node's own verdict, so a viewer shared at `write` keeps Edit while one shared at `read`
+  // loses it — an ownership test would get the first of those wrong. Absent on a create, and on a
+  // node predating the field, where the ladder reads it as unrestricted.
+  const permission = sheetPermission(entity, userId)
+  const editable = canEdit(permission)
 
   const writeDraft = () => {
     const values = form.getValues()
@@ -263,7 +280,7 @@ export function EntitySheet({
       dirty: !!dirtyFields.properties,
       invalid: !!errors.properties,
       content: (
-        <PropertyFields
+        <ObjectProperties
           form={form}
           editing={editing}
           derivedValues={derivedValues}
@@ -365,10 +382,11 @@ export function EntitySheet({
       status={
         entity?.integrity && (
           <IntegrityBadge
-            key={entity.currentVersion}
             kind="object"
-            id={entity.id}
+            entity={entity}
             integrity={entity.integrity}
+            onReload={refetch}
+            page={page}
           />
         )
       }
@@ -379,6 +397,8 @@ export function EntitySheet({
       // one change. Count the leaves instead.
       dirtyCount={countDirtyLeaves(dirtyFields)}
       saveError={errors.root?.save?.message}
+      isWriting={isWriting}
+      hasNewerVersion={hasNewerVersion}
       onFiles={dropFiles}
       onSubmit={submit}
       onSaveDraft={isCreate ? saveAsDraft : undefined}

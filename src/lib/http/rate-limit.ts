@@ -5,27 +5,34 @@ interface Bucket {
   resetAt: number
 }
 
-const buckets = new Map<string, Bucket>()
+/**
+ * One map per scope. A shared map let a spray of keys in one scope push the fixed global bucket of
+ * another (the cap on the address provider's bill) out and restart its count.
+ */
+const scopes = new Map<string, Map<string, Bucket>>()
 
 /**
- * Ceiling on distinct buckets. Every key is attacker-influenced (IP, and for telemetry the
- * user-agent too), so without a cap a spray of forged headers grows the Map without bound between
- * cleanup passes. Evicting expired entries first keeps live limits intact under that pressure.
+ * Ceiling on distinct buckets in one scope. Every key is attacker-influenced (IP, and for
+ * telemetry the user-agent too), so without a cap a spray of forged headers grows the Map without
+ * bound between cleanup passes. Evicting expired entries first keeps live limits intact under that
+ * pressure.
  */
 const MAX_BUCKETS = 10_000
 
 if (typeof setInterval !== 'undefined') {
   const cleanupTimer = setInterval(() => {
     const now = Date.now()
-    for (const [key, entry] of buckets) {
-      if (now >= entry.resetAt) buckets.delete(key)
+    for (const buckets of scopes.values()) {
+      for (const [key, entry] of buckets) {
+        if (now >= entry.resetAt) buckets.delete(key)
+      }
     }
   }, 60_000)
   // unref so this housekeeping never keeps the process alive on shutdown.
   ;(cleanupTimer as { unref?: () => void }).unref?.()
 }
 
-function evictIfFull(): void {
+function evictIfFull(buckets: Map<string, Bucket>): void {
   if (buckets.size < MAX_BUCKETS) return
   const now = Date.now()
   for (const [key, entry] of buckets) {
@@ -61,16 +68,20 @@ export function checkSimpleRateLimit(
   maxRequests: number,
   windowSeconds: number
 ): { allowed: boolean; current: number } {
-  const key = `${scope}:${identifier}`
+  let buckets = scopes.get(scope)
+  if (!buckets) {
+    buckets = new Map()
+    scopes.set(scope, buckets)
+  }
   const now = Date.now()
-  const entry = buckets.get(key)
+  const entry = buckets.get(identifier)
 
   if (entry && now < entry.resetAt) {
     entry.count += 1
     return { allowed: entry.count <= maxRequests, current: entry.count }
   }
-  evictIfFull()
-  buckets.set(key, { count: 1, resetAt: now + windowSeconds * 1000 })
+  evictIfFull(buckets)
+  buckets.set(identifier, { count: 1, resetAt: now + windowSeconds * 1000 })
   return { allowed: 1 <= maxRequests, current: 1 }
 }
 

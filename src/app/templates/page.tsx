@@ -27,6 +27,7 @@ import {
   useEntityListActions,
   useEntityListFilters,
   useEntityListQuery,
+  usePageResetting,
 } from '@/components/entity-list'
 import { useShownSearch } from '@/components/search-highlight'
 import { useTemplates } from '@/hooks/api/entities'
@@ -93,12 +94,19 @@ export default function TemplatesPage() {
   const searching = searchApplies(search)
   const { userId } = useAuth()
 
-  const listQuery = useEntityListQuery({}, { resetPageOn: searchKey(search) })
+  const listQuery = useEntityListQuery(
+    {},
+    { resetPageOn: searchKey(search), pageInUrl: true }
+  )
   const { useList, useRemove, useRestore } = useTemplates()
   const removeMutation = useRemove()
   const restoreMutation = useRestore()
   const setPage = listQuery.setPage
-  const filters = useEntityListFilters(useCallback(() => setPage(1), [setPage]))
+  const resetPage = useCallback(() => setPage(1), [setPage])
+  const filters = useEntityListFilters(resetPage)
+  const pickScope = usePageResetting(setScope, resetPage)
+  const pickOwner = usePageResetting(setOwner, resetPage)
+  const pickType = usePageResetting(setTypeFilter, resetPage)
 
   const {
     data: templatesPage,
@@ -179,9 +187,9 @@ export default function TemplatesPage() {
             <div className="flex items-center gap-2">
               <FilterMenu
                 sections={[
-                  templateTypeSection(t, typeFilter, setTypeFilter),
-                  scopeSection(t, scope, setScope, defaultScope),
-                  ownerSection(t, owner, setOwner),
+                  templateTypeSection(t, typeFilter, pickType),
+                  scopeSection(t, scope, pickScope, defaultScope),
+                  ownerSection(t, owner, pickOwner),
                   deletedSection(
                     t,
                     filters.showDeleted,

@@ -45,7 +45,10 @@ import {
   type ParsedSearch,
   type SearchListType,
 } from './search-parser'
-import { FilterPanel, type FilterPanelHandle } from './filter-panel'
+import type { FilterPanelHandle } from './filter-panel'
+import { FilterPanelBoundary } from './filter-panel-boundary'
+import { readRecentSearches, saveRecentSearch } from './recent-searches'
+import { useAuth } from '@/contexts/auth-context'
 import type { PanelField } from './filter-panel-query'
 import { useDayText } from './use-day-text'
 import { useSearchGrammar } from './use-search-grammar'
@@ -61,6 +64,19 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui'
+
+// The navbar puts this dialog on every page, the login page too; the panel brings the calendar.
+// Not next/dynamic: it keeps the `ref` for itself, and Enter reads the panel through it.
+const loadFilterPanel = () => import('./filter-panel')
+const lazyFilterPanel = () =>
+  React.lazy(() => loadFilterPanel().then((m) => ({ default: m.FilterPanel })))
+// Shared, so a panel that is loaded shows at once. A lazy component keeps a failed load for ever,
+// so a failure replaces it.
+let sharedFilterPanel = lazyFilterPanel()
+const renewFilterPanel = () => {
+  sharedFilterPanel = lazyFilterPanel()
+  return sharedFilterPanel
+}
 
 interface CommandCenterProps {
   open?: boolean
@@ -106,28 +122,6 @@ const RANGED_PILLS: ReadonlySet<SearchFilter['type']> = new Set([
 ])
 
 const EMPTY_RECENT: string[] = []
-
-const getRecentSearches = (): string[] => {
-  if (typeof window === 'undefined') return []
-  try {
-    const stored = localStorage.getItem('iom-recent-searches')
-    return stored ? JSON.parse(stored) : []
-  } catch {
-    return []
-  }
-}
-
-const saveRecentSearch = (query: string) => {
-  if (typeof window === 'undefined' || !query.trim()) return
-  try {
-    const recent = getRecentSearches()
-    const filtered = recent.filter((s) => s !== query)
-    const updated = [query, ...filtered].slice(0, 5)
-    localStorage.setItem('iom-recent-searches', JSON.stringify(updated))
-  } catch {
-    // Ignore storage errors
-  }
-}
 
 export function CommandCenter({
   open,
@@ -186,6 +180,7 @@ export function CommandCenter({
     focus?: PanelField
     edit?: SearchFilter
   }>({ session, open: false })
+  const [FilterPanel, setFilterPanel] = React.useState(() => sharedFilterPanel)
   const panelOpen = panel.session === session && panel.open
   const openPanel = (focus?: PanelField, edit?: SearchFilter) => {
     setSaveRow(null)
@@ -270,7 +265,8 @@ export function CommandCenter({
   // behind the input it described. `getRecentSearches` is an SSR-safe localStorage read and the
   // list only renders while the dialog is open, so reading it here costs nothing and cannot be
   // stale after a search is saved.
-  const recentSearches = open ? getRecentSearches() : EMPTY_RECENT
+  const { userId } = useAuth()
+  const recentSearches = open ? readRecentSearches(userId) : EMPTY_RECENT
   const grammar = useSearchGrammar()
   const parsedSearch: ParsedSearch = React.useMemo(
     () => parseSearchQuery(inputValue, grammar),
@@ -280,6 +276,8 @@ export function CommandCenter({
   // A real side effect: moving focus is something only the DOM can do.
   React.useEffect(() => {
     if (!open) return
+    // Fetched with the dialog, so "Add filter" opens at once. A failure shows when it is opened.
+    loadFilterPanel().catch(() => undefined)
     const id = setTimeout(() => {
       inputRef.current?.focus()
       // Select all text so the user can simply type over it.
@@ -406,7 +404,7 @@ export function CommandCenter({
       return
     }
 
-    saveRecentSearch(query)
+    saveRecentSearch(userId, query)
     onSearch?.(freshParsed)
     if (close) onOpenChange?.(false)
   }
@@ -678,21 +676,36 @@ export function CommandCenter({
             />
           )}
           {panelOpen && (
-            <FilterPanel
+            <FilterPanelBoundary
               key={panel.n}
-              ref={panelRef}
               id={panelId}
-              query={inputValue}
-              ranges={listType === 'objects'}
-              focusField={panel.focus}
-              editProperty={panel.edit}
-              onApply={(query) => {
-                setInputValue(query)
-                setPanel({ session, open: false })
-                inputRef.current?.focus()
-                runSearch(query, false)
+              onError={() => {
+                const renewed = renewFilterPanel()
+                setFilterPanel(() => renewed)
               }}
-            />
+              onRetry={() => {
+                openPanel(panel.focus, panel.edit)
+                // The retry button goes away; its focus returns to where the panel opens from.
+                panelButtonRef.current?.focus()
+              }}
+            >
+              <React.Suspense fallback={null}>
+                <FilterPanel
+                  ref={panelRef}
+                  id={panelId}
+                  query={inputValue}
+                  ranges={listType === 'objects'}
+                  focusField={panel.focus}
+                  editProperty={panel.edit}
+                  onApply={(query) => {
+                    setInputValue(query)
+                    setPanel({ session, open: false })
+                    inputRef.current?.focus()
+                    runSearch(query, false)
+                  }}
+                />
+              </React.Suspense>
+            </FilterPanelBoundary>
           )}
           {/* Filter Suggestions */}
           {!panelOpen && showSuggestions && currentSuggestions.length > 0 && (

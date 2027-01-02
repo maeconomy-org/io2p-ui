@@ -31,6 +31,7 @@ import {
   registerFatalHandlers,
 } from '@/lib/observability/logger/fatal'
 import { OTEL_LOG_SINK } from '@/lib/observability/logger/server'
+import { ScrubbingSpanExporter } from '@/lib/observability/span-scrub'
 
 // Local traffic that must not become tracing noise (plan §2 noise-drop list).
 const IGNORED_PATHS = [
@@ -106,7 +107,7 @@ export function registerOtel(): void {
 
     const sdk = new NodeSDK({
       resource,
-      traceExporter: new OTLPTraceExporter(),
+      traceExporter: new ScrubbingSpanExporter(new OTLPTraceExporter()),
       metricReaders: [
         new PeriodicExportingMetricReader({
           exporter: new OTLPMetricExporter(),

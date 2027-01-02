@@ -25,6 +25,7 @@ import { saveErrorMessage } from '@/lib/io2p-errors'
 import { logger } from '@/lib/observability/logger'
 
 import { FormulaExpressionField } from './formula-expression-field'
+import { FormulaTryOut } from './formula-try-out'
 import { UnitPicker } from './unit-picker'
 import { anchor } from '@/constants'
 
@@ -219,6 +220,8 @@ function FormulaForm({
               onChange={setExpression}
             />
           </div>
+
+          <FormulaTryOut expression={expression} unit={unit} />
         </SheetBody>
 
         <SheetFooter className="flex-row gap-2 border-t px-6 py-3">

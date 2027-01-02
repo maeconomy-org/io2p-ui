@@ -14,6 +14,7 @@ import {
   type TemplateDraft,
   EMPTY_TEMPLATE_DRAFT,
   EMPTY_PROCESS_TEMPLATE_DRAFT,
+  sameDraft,
   templateToDraft,
   buildCreateTemplateInput,
   buildUpdateTemplateBody,
@@ -146,7 +147,7 @@ export function useTemplateForm(
       return
     }
 
-    form.reset(form.getValues())
+    if (sameDraft(draft, form.getValues())) form.reset(form.getValues())
     onSaved?.(committed.id)
   })
 
@@ -155,5 +156,6 @@ export function useTemplateForm(
     submit,
     isEditing: !!template,
     isSubmitting: form.formState.isSubmitting,
+    isWriting: createMutation.isPending || updateMutation.isPending,
   }
 }

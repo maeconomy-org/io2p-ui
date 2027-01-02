@@ -1,5 +1,6 @@
 import { expect, test } from '../fixtures/app'
 import { PREF_COOKIE, localeOnlyCookie, setLanguage } from '../utils/language'
+import { patchPreferences } from '../utils/preferences'
 
 /**
  * The cookie is a HINT. This file covers the case where the account contradicts
@@ -14,29 +15,18 @@ import { PREF_COOKIE, localeOnlyCookie, setLanguage } from '../utils/language'
  */
 
 test.describe('13 - preferences / self heal', () => {
+  // The API, not `setLanguage`: when this case fails the page paints English from its cookie while
+  // the account says Dutch, and that helper reads "already English" and leaves the account Dutch.
   test.afterEach(async ({ page }) => {
-    await setLanguage(page, 'en')
+    await page.goto('/objects')
+    await patchPreferences(page, { locale: { app: 'en' } })
   })
 
   /**
-   * ⏸ DEFERRED — a known product gap. See `docs/e2e-docs/e2e-run-2026-08-31.md` "Still open" #1.
-   *
-   * `test.fail`, NOT `test.fixme`. The spec is right and reproduces the bug, so `.fixme` would have
-   * left that bug with zero coverage AND let the spec rot against unrelated refactors until someone
-   * deleted it as stale. `.fail` runs it, expects the failure, and turns the suite RED the day it
-   * starts passing — so the reconcile fix announces itself instead of waiting for someone to
-   * remember this file.
-   *
-   * The account says Dutch, the browser is handed a cookie that has only heard English, and on a
-   * FULL page load the navbar stays English — `PreferenceSync`'s locale reconcile does not take.
-   *
-   * `test.fixme`, NOT `test.fail`, and that was measured rather than assumed. `.fail` is the better
-   * tool in the abstract — it runs the case and goes red the day the bug is fixed, where `.fixme`
-   * leaves the bug uncovered and lets the spec rot. But these two are DESTRUCTIVE to a shared
-   * account: they switch the interface language, and their restore is not reliable enough to run
-   * every suite. Armed with `.fail` they left the account in Dutch and reddened eleven specs in
-   * `07-processes` that never touch language, each burning a 60s timeout on `getByLabel(/name/i)`
-   * against a form reading "Naam". `.fixme` is the cheaper wrong answer here.
+   * UNPROVEN. The runner and refresh code was changed in the hope of fixing this (a dropped
+   * `router.refresh()` is asked again), but no run has shown that it was the cause, and the case
+   * was last measured to leave the shared account in Dutch when it failed. Turn it on only after
+   * one real run is green on a fresh account.
    */
   test.fixme('a language the cookie does not know applies without a manual reload', async ({
     page,

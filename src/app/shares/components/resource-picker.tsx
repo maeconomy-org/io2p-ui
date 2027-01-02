@@ -333,6 +333,7 @@ function ResourceResults({
         ? null
         : 'shares.ownerOnlyShare'
     }
+    if (resource.permission === undefined) return 'shares.accessUnknown'
     return canReshare(resource.permission) ? null : 'shares.needsShareAccess'
   }
 

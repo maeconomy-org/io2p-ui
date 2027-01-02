@@ -87,8 +87,16 @@ vi.mock('@/components/onboarding/tour-messages', async () => {
   const actual = await vi.importActual<
     typeof import('@/components/onboarding/tour-messages')
   >('@/components/onboarding/tour-messages')
-  return { ...actual, loadTourMessages: async () => ({}) }
+  return {
+    ...actual,
+    loadTourMessages: async () => {
+      await tourMessagesGate
+      return {}
+    },
+  }
 })
+
+let tourMessagesGate: Promise<void> | undefined
 
 const setReducedMotion = (matches: boolean) => {
   Object.defineProperty(window, 'matchMedia', {
@@ -113,6 +121,7 @@ describe('TourRunner', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     pathname = '/objects'
+    tourMessagesGate = undefined
     setReducedMotion(false)
     authState.isAuthenticated = true
     authState.authLoading = false
@@ -123,6 +132,61 @@ describe('TourRunner', () => {
         mutations: { retry: false },
       },
     })
+  })
+
+  it('still starts when auth state flips while the tour copy loads', async () => {
+    let release: () => void = () => {}
+    tourMessagesGate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const { default: TourRunner } =
+      await import('@/components/onboarding/tour-runner')
+    const { rerender } = render(<TourRunner />, { wrapper })
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent(TOUR_START_EVENT, { detail: { id: 'create-object' } })
+      )
+    })
+
+    authState.authLoading = true
+    await act(async () => rerender(<TourRunner />))
+    authState.authLoading = false
+    await act(async () => rerender(<TourRunner />))
+    await act(async () => release())
+
+    expect(driverMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('starts the same tour again after one start was dropped', async () => {
+    let release: () => void = () => {}
+    tourMessagesGate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const { default: TourRunner } =
+      await import('@/components/onboarding/tour-runner')
+    const { rerender } = render(<TourRunner />, { wrapper })
+    const start = () =>
+      act(async () => {
+        window.dispatchEvent(
+          new CustomEvent(TOUR_START_EVENT, {
+            detail: { id: 'create-object' },
+          })
+        )
+      })
+
+    await start()
+    authState.isAuthenticated = false
+    await act(async () => rerender(<TourRunner />))
+    await act(async () => release())
+    expect(driverMock).not.toHaveBeenCalled()
+
+    authState.isAuthenticated = true
+    await act(async () => rerender(<TourRunner />))
+    tourMessagesGate = undefined
+    await start()
+    await act(async () => {})
+
+    expect(driverMock).toHaveBeenCalledTimes(1)
   })
 
   const startTour = async (id = 'create-object') => {

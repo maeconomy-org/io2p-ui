@@ -14,9 +14,11 @@ export class ProofNotCheckpointed extends Error {
 
 /**
  * The file an outside verifier loads: the API response unchanged, because the verifier tells the
- * proof kind from its shape. A wrapper object would hide it.
+ * proof kind from its shape. A wrapper object would hide it. The name says which node to compare
+ * with: every node has the same checkpoint numbers.
  */
 export function proofFile(
+  node: string,
   entityId: string,
   download: ProofDownload
 ): { name: string; text: string } {
@@ -31,8 +33,8 @@ export function proofFile(
   }
   const cp = `cp${proof.checkpoint.n}`
   const name = event
-    ? `io2p-event-proof-${entityId}-v${event.version}-${cp}.json`
-    : `io2p-proof-${entityId}-${cp}.json`
+    ? `io2p-event-proof-${node}-${entityId}-v${event.version}-${cp}.json`
+    : `io2p-proof-${node}-${entityId}-${cp}.json`
   return { name, text: JSON.stringify(proof, null, 2) + '\n' }
 }
 

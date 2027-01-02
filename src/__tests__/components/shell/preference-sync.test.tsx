@@ -169,6 +169,42 @@ describe('PreferenceSync — locale', () => {
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
+  describe('when a refresh is dropped', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    it('asks again a little later, a bounded number of times', () => {
+      auth.preferences = { locale: { app: 'nl' } }
+      render(<PreferenceSync />)
+      expect(refresh).toHaveBeenCalledTimes(1)
+
+      vi.advanceTimersByTime(60_000)
+
+      expect(refresh).toHaveBeenCalledTimes(3)
+    })
+
+    it('stops asking once the page renders the account language', () => {
+      auth.preferences = { locale: { app: 'nl' } }
+      const { rerender } = render(<PreferenceSync />)
+
+      locale = 'nl'
+      rerender(<PreferenceSync />)
+      vi.advanceTimersByTime(60_000)
+
+      expect(refresh).toHaveBeenCalledTimes(1)
+    })
+
+    it('stops asking when the component unmounts', () => {
+      auth.preferences = { locale: { app: 'nl' } }
+      const { unmount } = render(<PreferenceSync />)
+
+      unmount()
+      vi.advanceTimersByTime(60_000)
+
+      expect(refresh).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('refreshes again for a language chosen on another device', () => {
     auth.preferences = { locale: { app: 'nl' } }
     const { rerender } = render(<PreferenceSync />)

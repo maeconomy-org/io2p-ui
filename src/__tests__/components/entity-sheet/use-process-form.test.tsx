@@ -13,7 +13,7 @@ vi.mock('@/lib/io2p', () => ({
   useIomClient: () => ({ processes: { get: vi.fn() }, files: {} }),
 }))
 vi.mock('@/contexts/upload-queue-context', () => ({
-  useOptionalUploadQueue: () => ({ enqueue: vi.fn() }),
+  useOptionalUploadEnqueue: () => vi.fn(),
 }))
 vi.mock('@/hooks/api/entities', () => ({
   useProcesses: () => ({
@@ -132,6 +132,45 @@ describe('useProcessForm', () => {
     rerender({ p: process() })
 
     expect(result.current.form.getValues('name')).toBe('Edited')
+  })
+
+  it('fills a mounted field again when the same version brings other data', () => {
+    const { result, rerender } = renderHook(
+      ({ p }: { p?: ProcessDTO }) => useProcessForm(p),
+      { wrapper, initialProps: { p: process() } as { p?: ProcessDTO } }
+    )
+    const { el } = mountInput(result.current.form, 'name')
+    const truth = process({ name: 'True name' })
+    rerender({ p: truth })
+    expect(el.value).toBe('True name')
+    expect(result.current.loaded).toBe(truth)
+  })
+
+  it('holds a new version while the form has unsaved changes, and saves against the old one', async () => {
+    processUpdate.mockClear()
+    const flows = {
+      inputs: [{ id: 'f-in', ref: 'obj-in', properties: [] }],
+      outputs: [{ id: 'f-out', ref: 'obj-out', properties: [] }],
+    } as unknown as Partial<ProcessDTO>
+    const { result, rerender } = renderHook(
+      ({ p }: { p?: ProcessDTO }) => useProcessForm(p),
+      { wrapper, initialProps: { p: process(flows) } as { p?: ProcessDTO } }
+    )
+    act(() =>
+      result.current.form.setValue('name', 'My edit', { shouldDirty: true })
+    )
+    rerender({ p: process({ ...flows, name: 'Theirs', currentVersion: 2 }) })
+    expect(result.current.form.getValues('name')).toBe('My edit')
+    expect(result.current.loaded?.name).toBe('Real Name')
+
+    await act(async () => {
+      await result.current.submit()
+    })
+    expect(processUpdate).toHaveBeenCalledWith({
+      id: 'p1',
+      body: { name: 'My edit' },
+      options: { ifMatch: 1 },
+    })
   })
 
   it('keeps the full text of a rejected save in the form, detail included', async () => {

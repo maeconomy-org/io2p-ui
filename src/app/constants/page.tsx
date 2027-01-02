@@ -21,6 +21,7 @@ import {
   useEntityListActions,
   useEntityListFilters,
   useEntityListQuery,
+  usePageResetting,
 } from '@/components/entity-list'
 import { DeleteConfirmationDialog } from '@/components/dialogs'
 import { useShownSearch } from '@/components/search-highlight'
@@ -86,13 +87,19 @@ export default function ConstantsPage() {
   const searching = searchApplies(search)
   const { userId } = useAuth()
 
-  const listQuery = useEntityListQuery({}, { resetPageOn: searchKey(search) })
+  const listQuery = useEntityListQuery(
+    {},
+    { resetPageOn: searchKey(search), pageInUrl: true }
+  )
   const { useList, useRemove, useRestore } = useConstants()
   const removeMutation = useRemove()
   const restoreMutation = useRestore()
 
   const setPage = listQuery.setPage
-  const filters = useEntityListFilters(useCallback(() => setPage(1), [setPage]))
+  const resetPage = useCallback(() => setPage(1), [setPage])
+  const filters = useEntityListFilters(resetPage)
+  const pickScope = usePageResetting(setScope, resetPage)
+  const pickOwner = usePageResetting(setOwner, resetPage)
 
   const {
     data: constantsPage,
@@ -149,8 +156,8 @@ export default function ConstantsPage() {
             <div className="flex items-center gap-2">
               <FilterMenu
                 sections={[
-                  scopeSection(t, scope, setScope, defaultScope),
-                  ownerSection(t, owner, setOwner),
+                  scopeSection(t, scope, pickScope, defaultScope),
+                  ownerSection(t, owner, pickOwner),
                   deletedSection(
                     t,
                     filters.showDeleted,
